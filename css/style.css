@@ -52,6 +52,7 @@ body {
 .bar i { display: block; height: 100%; }
 .bar.hp i { background: var(--paper); }
 .bar.heat i { background: var(--red); }
+.bar.case i { background: var(--teal); }
 
 #ui-bar nav { display: grid; gap: .35rem; margin-top: 1rem; }
 #ui-bar nav .hist { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
@@ -210,3 +211,14 @@ input {
   .cols { grid-template-columns: 1fr; }
   .title { font-size: 2.6rem; }
 }
+
+/* bag and who's who */
+.bag li { margin: .4rem 0; }
+.bag small { color: #6d5d47; }
+.who-entry { border-top: 1px dotted #b5a385; padding: .5rem 0; }
+.who-entry p { margin: .3rem 0; }
+.who-entry small { color: #6d5d47; }
+.who-entry.locked { color: #9c8a6e; }
+.who-entry .secret { color: #6b1f18; }
+.who-entry .stamp { margin-left: 0; margin-right: .4rem; }
+#ui-bar nav button[hidden] { display: none; }

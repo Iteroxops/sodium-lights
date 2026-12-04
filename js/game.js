@@ -13,7 +13,9 @@ const INITIAL = {
   xp: { tech: 0, muscle: 0, charm: 0, cunning: 0 },
   home: "bunk",
   holdings: [], crew: [], recruits: [], chrome: [],
-  fac: { corp: { st: 0, rank: 0 }, tally: { st: 0, rank: 0 }, choir: { st: 0, rank: 0 }, assembly: { st: 0, rank: 0 } },
+  fac: { corp: { st: 0, rank: 0 }, tally: { st: 0, rank: 0 }, choir: { st: 0, rank: 0 }, assembly: { st: 0, rank: 0 }, police: { st: 0, rank: 0 } },
+  inv: {}, case: 0, busts: 0, stop: false, dealing: false,
+  met: {}, whoNew: 0,
   shares: 0, price: 240, priceWas: 240,
   flags: {}, done: {}, cooldown: {}, jobDay: {},
   out: [], report: [], back: "Street", sel: null,
@@ -24,7 +26,7 @@ const INITIAL = {
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const yen = (n) => "¥" + Math.round(n).toLocaleString("en-GB");
+const gbp = (n) => (n < 0 ? "-£" : "£") + Math.abs(Math.round(n)).toLocaleString("en-GB");
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const d6 = () => rnd(1, 6);
 
@@ -41,7 +43,83 @@ function say(s, line) { s.out.push(line); }
 function chromeBonus(s, k) {
   return s.chrome.reduce((t, id) => t + (CHROME[id].skill === k ? CHROME[id].amt : 0), 0);
 }
-function skill(s, k) { return s.skills[k] + chromeBonus(s, k); }
+function gearBonus(s, k) {
+  // only your best piece of gear per skill counts
+  let best = 0;
+  for (const id in s.inv) {
+    const I = ITEMS[id];
+    if (s.inv[id] > 0 && I.kind === "gear" && I.bonus[0] === k) best = Math.max(best, I.bonus[1]);
+  }
+  return best;
+}
+function skill(s, k) { return s.skills[k] + chromeBonus(s, k) + gearBonus(s, k); }
+
+/* ---------- inventory ---------- */
+const have = (s, id) => s.inv[id] || 0;
+function give(s, id, n) { s.inv[id] = have(s, id) + n; }
+function take(s, id, n) { s.inv[id] = Math.max(0, have(s, id) - n); if (!s.inv[id]) delete s.inv[id]; }
+function drugUnits(s) { return DRUGS.reduce((t, d) => t + have(s, d), 0); }
+function stockValue(s) { return DRUGS.reduce((t, d) => t + have(s, d) * ITEMS[d].buy, 0); }
+function canBuyFromVell(s) { return repN(s) >= 5 || s.fac.tally.rank >= 1 || s.fac.police.rank >= 1 || s.origin === "sump" || s.origin === "tally"; }
+function canBuyBlackwater(s) { return repN(s) >= 30 || s.fac.tally.rank >= 2 || s.fac.police.rank >= 2; }
+
+/* ---------- the police ----------
+ * case = how thick your file is (0-100). Drug money grows it. Friends in
+ * the force shrink it. At 100 they come for you. */
+function addCase(s, n) {
+  if (n > 0) {
+    if (s.fac.police.rank >= 2) n *= 0.5;
+    if (s.flags.marlowGone) n *= 0.7;
+  }
+  s.case = clamp(s.case + n, 0, 100);
+}
+/* Who's got your back on the street, if anyone. */
+function protectedBy(s) {
+  if (s.fac.police.rank >= 1) return "the police";
+  if (s.fac.tally.rank >= 1) return "the Tallymen";
+  if (s.crew.some(c => c.job === "guard")) return "your crew";
+  if (repN(s) >= 50) return "your name";
+  return null;
+}
+/* After street work: maybe the Civic Police want a word. */
+function maybeStop(s, extra) {
+  const ch = protectedBy(s) ? 0.03 : 0.15 + s.heat / 400 + s.case / 500 + (extra || 0);
+  if (Math.random() < ch) s.stop = true;
+}
+/* Are you holding? Drugs live at your businesses if you own one,
+ * unless you're out dealing. A pistol is always on you. */
+function carrying(s) {
+  return have(s, "pistol") > 0 || (drugUnits(s) > 0 && (s.dealing || !s.holdings.length));
+}
+function confiscate(s) {
+  const lost = [];
+  // with no business to stash it in, it's all on you; out dealing, you carry a coat's worth
+  for (const d of DRUGS) {
+    if (!have(s, d) || !(s.dealing || !s.holdings.length)) continue;
+    const n = s.holdings.length ? Math.min(10, have(s, d)) : have(s, d);
+    lost.push(n + " " + ITEMS[d].name); take(s, d, n);
+  }
+  if (have(s, "pistol")) { lost.push("your pistol"); take(s, "pistol", 1); }
+  return lost;
+}
+
+/* Sell from your stock through a front. Returns [money, line]. */
+function frontSales(s, h) {
+  let cap = frontCap(s, h); // passages.js
+  let take_ = 0, sold = [], caseUp = 0;
+  for (const d of DRUGS) {
+    const n = Math.min(cap, have(s, d));
+    if (!n) continue;
+    take(s, d, n); cap -= n;
+    take_ += n * ITEMS[d].street * (0.85 + Math.random() * 0.3);
+    caseUp += n * ITEMS[d].case;
+    sold.push(n + " " + ITEMS[d].name);
+  }
+  if (!sold.length) return [0, `  Front: nothing to sell. Your stock is empty.`];
+  addCase(s, caseUp);
+  heat(s, caseUp * 0.3);
+  return [Math.round(take_), `  Front: moved ${sold.join(", ")} for ${gbp(take_)}.`];
+}
 
 /* Skill + 2d6 vs a number. Shown to the player like a tabletop roll,
  * because hiding the dice makes it feel like the game is cheating. */
@@ -196,9 +274,11 @@ function runContract(s, c, way) {
     money(s, pay);
     heat(s, c.heat);
     rep(s, 1 + c.tier);
-    say(s, `<p>${pick(WIN_LINES)} ${yen(pay)} lands in your account.${r.margin >= 3 ? " A little extra, for doing it clean." : ""}</p>`);
+    say(s, `<p>${pick(WIN_LINES)} ${gbp(pay)} lands in your account.${r.margin >= 3 ? " A little extra, for doing it clean." : ""}</p>`);
     standing(s, c.fac, c.st);
     for (const f in c.hurts || {}) standing(s, f, -c.hurts[f]);
+    for (const f in c.also || {}) standing(s, f, c.also[f]);
+    if (c.caseCut) { addCase(s, -c.caseCut); say(s, `<p class="meta">Somebody at the station loses a few pages of your file.</p>`); }
     if (c.flag) { s.flags[c.flag] = true; s.done[c.title] = true; }
     else s.cooldown[c.title] = s.day + 3;
     train(s, k, 2);
@@ -242,6 +322,7 @@ function goals(s) {
     assembly: s.fac.assembly.rank >= 4 && s.cash >= 150000 && repN(s) >= 60,
     root: skill(s, "tech") >= 12 && s.flags.ghost && s.holdings.some(h => h.type === "den"),
     owner: netWorth(s) >= 2500000,
+    police: s.fac.police.rank >= 4 && (s.flags.harrowFile || s.cash >= 100000),
   };
 }
 
@@ -249,7 +330,7 @@ Engine.guard = (s, dest) => {
   if (s.ending) return "Ending";
   if (s.health <= 0) { s.ending = "dead"; return "Ending"; }
   if (s.heat >= 100) {
-    if (!s.flags.bailedOut && (s.fac.corp.rank >= 3 || s.fac.tally.rank >= 3 || s.fac.assembly.rank >= 3)) {
+    if (!s.flags.bailedOut && (s.fac.corp.rank >= 3 || s.fac.tally.rank >= 3 || s.fac.assembly.rank >= 3 || s.fac.police.rank >= 3)) {
       s.flags.bailedOut = true; s.heat = 60;
       return "Bailout";
     }
@@ -273,13 +354,22 @@ function endOfDay(s) {
     const take = Math.round(holdingTake(s, h) * (0.8 + Math.random() * 0.4));
     const upkeep = Math.round(HOLDINGS[h.type].base * 0.15 * h.level);
     gross += take - upkeep;
-    R.push(["line", `${name}${h.level > 1 ? " (level " + h.level + ")" : ""}: took ${yen(take)}, cost ${yen(upkeep)} to keep running.`]);
+    R.push(["line", `${name}${h.level > 1 ? " (level " + h.level + ")" : ""}: took ${gbp(take)}, cost ${gbp(upkeep)} to keep running.`]);
+    if (h.front) {
+      const [m, line] = frontSales(s, h);
+      if (m && s.fac.tally.rank < 3) {
+        const cut = Math.round(m * 0.15);
+        gross -= cut;
+        R.push(["line", line + ` The Tallymen take ${gbp(cut)}.`]);
+      } else R.push([m ? "line" : "bad", line]);
+      gross += m;
+    }
     if (h.dirty) {
       heat(s, 3);
       if (s.fac.tally.rank < 3) {
         const cut = Math.round(take * 0.15);
         gross -= cut;
-        R.push(["line", `  The Tallymen take their ${yen(cut)} cut of the dirty side.`]);
+        R.push(["line", `  The Tallymen take their ${gbp(cut)} cut of the dirty side.`]);
       }
       standing(s, "tally", 0.5);
     }
@@ -294,18 +384,18 @@ function endOfDay(s) {
     if (c.job === "hustle") {
       const t = rnd(c.lvl * 12, c.lvl * 28);
       money(s, t); heat(s, 1);
-      R.push(["line", `${c.name} hustled up ${yen(t)}.`]);
+      R.push(["line", `${c.name} hustled up ${gbp(t)}.`]);
     }
   }
   if (wages) {
     s.cash -= wages;
-    R.push(["line", `Crew wages: ${yen(wages)}.`]);
+    R.push(["line", `Crew wages: ${gbp(wages)}.`]);
     for (const c of s.crew) c.loyalty = clamp(c.loyalty + (s.cash >= 0 ? 1 : -15), 0, 100);
   }
 
   // rent
   if (H.rent) {
-    if (s.cash >= H.rent) { s.cash -= H.rent; R.push(["line", `Rent on ${H.name}: ${yen(H.rent)}.`]); }
+    if (s.cash >= H.rent) { s.cash -= H.rent; R.push(["line", `Rent on ${H.name}: ${gbp(H.rent)}.`]); }
     else { s.home = "bunk"; R.push(["bad", `You couldn't make rent. Your things are on the pavement. Back to the Sump.`]); }
   }
   heal(s, HOMES[s.home].daily);
@@ -315,7 +405,7 @@ function endOfDay(s) {
   if (s.debt > 0) {
     const i = Math.ceil(s.debt * 0.05);
     s.debt += i;
-    R.push(["bad", `Interest on your Tallymen debt: ${yen(i)}. You owe ${yen(s.debt)}.`]);
+    R.push(["bad", `Interest on your Tallymen debt: ${gbp(i)}. You owe ${gbp(s.debt)}.`]);
   }
 
   // shares
@@ -325,17 +415,19 @@ function endOfDay(s) {
   if (s.shares) {
     const div = Math.round(s.shares * s.price * 0.002);
     money(s, div);
-    R.push(["line", `OkLin dividend: ${yen(div)}. Share price ${yen(s.price)} (${s.price >= s.priceWas ? "up" : "down"}).`]);
+    R.push(["line", `OkLin dividend: ${gbp(div)}. Share price ${gbp(s.price)} (${s.price >= s.priceWas ? "up" : "down"}).`]);
   }
 
-  // heat cools
-  const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0);
+  // heat cools, the file gathers dust
+  const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
   heat(s, -cool);
+  addCase(s, -(s.fac.police.rank >= 2 ? 4 : 2));
+  if (s.case >= 60) R.push(["bad", `Your police file is getting thick (${Math.round(s.case)}). Someone at the station is reading it.`]);
 
   // new faces at the bar every few days
   if (s.day % 3 === 0 || !s.recruits.length) refreshRecruits(s);
 
-  if (s.cash < 0) R.push(["bad", `You're ${yen(-s.cash)} in the red. The crew notices.`]);
+  if (s.cash < 0) R.push(["bad", `You're ${gbp(-s.cash)} in the red. The crew notices.`]);
 
   s.ledger.unshift({ day: s.day, cash: s.cash, worth: Math.round(netWorth(s)) });
   s.ledger = s.ledger.slice(0, 30);
@@ -349,7 +441,9 @@ function pickEvent(s) {
   if (s.debt > 0 && s.day % 7 === 0) return "Ev_collector";
   const betrayer = s.crew.find(c => c.loyalty < 20);
   if (betrayer) { s.sel = betrayer.id; return "Ev_betrayal"; }
-  if (s.heat >= 50 && Math.random() * 100 < s.heat - 35) return "Ev_raid";
+  if (s.case >= 100) return "Ev_busted";
+  if (s.heat >= 50 && Math.random() * 100 < (s.heat - 35) * (s.fac.police.rank >= 3 ? 0.5 : 1)) return "Ev_raid";
+  if (s.case >= 40 && Math.random() < 0.35) return "Ev_marlow";
   if (s.day % 30 === 0) return "Ev_election";
   if (Math.random() > 0.55) return "Morning";
   const pool = EVENTS.filter(e => !e.cond || e.cond(s));
@@ -380,7 +474,28 @@ const EVENTS = [
   { p: "Ev_crash", cond: s => s.shares > 0 },
   { p: "Ev_ghost", cond: s => skill(s, "tech") >= 8 && !s.flags.ghost },
   { p: "Ev_rain" },
+  { p: "Ev_kipp", cond: s => s.fac.police.rank === 0 && s.fac.police.st > -20 && (s.case > 0 || drugUnits(s) > 0 || repN(s) >= 10) },
+  { p: "Ev_shakedown", cond: s => !protectedBy(s) && s.cash >= 50 },
+  { p: "Ev_vell", cond: s => !s.met.vell && s.day >= 4 },
 ];
+
+/* ---------- Who's Who: unlock people as you meet them ---------- */
+function meet(s, ...keys) {
+  for (const k of keys) if (WHO[k] && !s.met[k]) { s.met[k] = true; s.whoNew = (s.whoNew || 0) + 1; }
+}
+Engine.hooks.afterRender.push((p) => {
+  const s = State.v;
+  if (!s.origin) return;
+  const m = typeof p.meets === "function" ? p.meets(s) : p.meets;
+  if (m) meet(s, ...m);
+  for (const k in AUTO_MEET) if (AUTO_MEET[k](s)) meet(s, k);
+});
+
+/* Saves from older versions lack newer fields. Fill them in. */
+Engine.migrate = (s) => {
+  for (const k in INITIAL) if (s[k] === undefined) s[k] = clone(INITIAL[k]);
+  for (const f in INITIAL.fac) if (!s.fac[f]) s.fac[f] = { st: 0, rank: 0 };
+};
 
 /* ============================================================
  * UI: sidebar, dialogs
@@ -396,22 +511,28 @@ function drawSidebar() {
   const el = document.getElementById("stats");
   if (!s.origin) { el.innerHTML = `<p class="meta">Nobody knows you yet.</p>`; return; }
   const sk = Object.keys(SKILLS).map(k => {
-    const b = chromeBonus(s, k);
+    const b = chromeBonus(s, k) + gearBonus(s, k);
     return `<tr><td>${SKILLS[k].name}</td><td>${s.skills[k]}${b ? `<sup>+${b}</sup>` : ""}</td></tr>`;
   }).join("");
   el.innerHTML = `
     <p class="who">${esc(s.name)}<br><small>${tier(s)} · ${HOMES[s.home].name}</small></p>
     <p class="when">Day ${s.day}, ${SLOTS[Math.min(s.slot, 2)].toLowerCase()}</p>
     <table class="nums">
-      <tr><td>Cash</td><td class="${s.cash < 0 ? "neg" : ""}">${yen(s.cash)}</td></tr>
-      ${s.debt ? `<tr><td>Debt</td><td class="neg">${yen(s.debt)}</td></tr>` : ""}
+      <tr><td>Cash</td><td class="${s.cash < 0 ? "neg" : ""}">${gbp(s.cash)}</td></tr>
+      ${s.debt ? `<tr><td>Debt</td><td class="neg">${gbp(s.debt)}</td></tr>` : ""}
       <tr><td>Health</td><td>${s.health}/${s.maxHealth}</td></tr>
       <tr><td colspan="2">${bar(s.health, s.maxHealth, "hp")}</td></tr>
       <tr><td>Heat</td><td>${Math.round(s.heat)}</td></tr>
       <tr><td colspan="2">${bar(s.heat, 100, "heat")}</td></tr>
       <tr><td>Street name</td><td>${repN(s)}</td></tr>
+      ${s.case >= 1 ? `<tr><td>Police file</td><td>${Math.round(s.case)}</td></tr><tr><td colspan="2">${bar(s.case, 100, "case")}</td></tr>` : ""}
+      ${drugUnits(s) ? `<tr><td>Stock</td><td>${drugUnits(s)} units</td></tr>` : ""}
     </table>
     <table class="nums skills">${sk}</table>`;
+  const who = document.getElementById("nav-who");
+  const n = Object.keys(s.met || {}).length;
+  who.hidden = !n;
+  who.textContent = "Who's Who" + (s.whoNew ? ` (${s.whoNew} new)` : "");
   document.getElementById("nav-back").disabled = State.index <= 0;
   document.getElementById("nav-fwd").disabled = State.index >= State.history.length - 1;
 }
@@ -451,30 +572,89 @@ function ledgerDialog() {
     const F = s.fac[f];
     return `<tr><td>${cap(FACTIONS[f].name)}</td><td>${FACTIONS[f].ranks[F.rank]}</td><td>${Math.round(F.st)}</td></tr>`;
   }).join("");
-  const hold = s.holdings.length ? s.holdings.map(h => `<li>${HOLDINGS[h.type].name}, level ${h.level}${h.dirty ? " <span class=\"stamp sm\">dirty</span>" : ""}</li>`).join("") : "<li>Nothing yet.</li>";
+  const hold = s.holdings.length ? s.holdings.map(h => `<li>${HOLDINGS[h.type].name}, level ${h.level}${h.dirty ? " <span class=\"stamp sm\">dirty</span>" : ""}${h.front ? " <span class=\"stamp sm\">front</span>" : ""}</li>`).join("") : "<li>Nothing yet.</li>";
   const crew = s.crew.length ? s.crew.map(c => `<li>${esc(c.name)} (${SKILLS[c.skill].name} ${c.lvl}), ${jobName(s, c)}</li>`).join("") : "<li>Just you.</li>";
   const chrome = s.chrome.length ? s.chrome.map(id => CHROME[id].name).join(", ") : "none, you're all meat";
   const g = goals(s);
-  const book = s.ledger.slice(0, 7).map(l => `<tr><td>Day ${l.day}</td><td>${yen(l.cash)}</td><td>${yen(l.worth)}</td></tr>`).join("");
+  const book = s.ledger.slice(0, 7).map(l => `<tr><td>Day ${l.day}</td><td>${gbp(l.cash)}</td><td>${gbp(l.worth)}</td></tr>`).join("");
   Dialog.open("Ledger", `
     <p class="hand">${esc(s.name)}. ${ORIGINS[s.origin].name}. Day ${s.day}.</p>
-    <p>Worth on paper: <b>${yen(netWorth(s))}</b> (${tier(s)}). Earned all told: ${yen(s.earned)}.</p>
+    <p>Worth on paper: <b>${gbp(netWorth(s))}</b> (${tier(s)}). Earned all told: ${gbp(s.earned)}.</p>
     <h4>Who knows you</h4><table class="nums wide">${facs}</table>
     <h4>What you own</h4><ul>${hold}</ul>
-    ${s.shares ? `<p>${s.shares} OkLin shares at ${yen(s.price)}.</p>` : ""}
+    ${s.shares ? `<p>${s.shares} OkLin shares at ${gbp(s.price)}.</p>` : ""}
     <h4>Who works for you</h4><ul>${crew}</ul>
     <h4>Chrome</h4><p>${chrome}</p>
+    <h4>The law</h4><p>Your police file: <b>${Math.round(s.case)}</b> of 100.${protectedBy(s) ? ` On the street, ${protectedBy(s)} keep the uniforms off you.` : " Nobody is protecting you on the street."}${s.busts ? ` Busted ${s.busts} time${s.busts > 1 ? "s" : ""}.` : ""}</p>
     <h4>The way up</h4>
     <ul class="goals">
       <li class="${g.corp ? "ready" : ""}">OkLin board member holding 600+ shares: take the chair.</li>
       <li class="${g.tally ? "ready" : ""}">Tallymen underboss with three businesses, and Fennick gone or three heavies on payroll: take Sept's chair.</li>
       <li class="${g.choir ? "ready" : ""}">Choir conductor with a street name of 40, the flood report, and the pumps or the whistleblower: drown OkLin.</li>
-      <li class="${g.assembly ? "ready" : ""}">Assembly speaker with ¥150k and a street name of 60: run the city.</li>
+      <li class="${g.assembly ? "ready" : ""}">Assembly speaker with £150k and a street name of 60: run the city.</li>
       <li class="${g.root ? "ready" : ""}">Tech 12, a data den, and a voice in the wires: take root.</li>
-      <li class="${g.owner ? "ready" : ""}">Worth ¥2.5 million: buy the skyline.</li>
+      <li class="${g.owner ? "ready" : ""}">Worth £2.5 million: buy the skyline.</li>
+      <li class="${g.police ? "ready" : ""}">Untouchable in the Civic Police, with Harrow's ledger or £100k for the captains: take the badge.</li>
     </ul>
     <p class="meta">You don't have to pick one. You don't have to pick any.</p>
     ${book ? `<h4>Last week</h4><table class="nums wide"><tr><th></th><th>Cash</th><th>Worth</th></tr>${book}</table>` : ""}`);
+}
+
+function bagDialog() {
+  const s = State.v;
+  const ids = Object.keys(s.inv).filter(id => s.inv[id] > 0);
+  if (!ids.length) return Dialog.open("Your bag", `<p>A lighter, a tram pass, a receipt for noodles. Nothing useful.</p>
+    <p class="meta">Buy things at the market under the flyover.</p>`);
+  const group = (kind, title) => {
+    const rows = ids.filter(id => ITEMS[id].kind === kind).map(id => {
+      const I = ITEMS[id];
+      const use = I.kind === "use" && id !== "fakeid" ? ` <button data-use="${id}">Use</button>` : "";
+      const worth = I.kind === "drug" ? ` <small>(street ${gbp(I.street)} each)</small>` : "";
+      return `<li><b>${I.name}</b> ×${s.inv[id]}${worth}${use}<br><small>${I.desc}</small></li>`;
+    }).join("");
+    return rows ? `<h4>${title}</h4><ul class="bag">${rows}</ul>` : "";
+  };
+  Dialog.open("Your bag", group("drug", "Stock") + group("chem", "Chemicals") + group("use", "Supplies") + group("gear", "Gear") +
+    `<p class="meta">${s.holdings.length ? "Your stock is kept at your businesses, so it's not on you when the police stop you. Unless you're out dealing it." : "You don't own anywhere to keep stock, so it's all in your pockets. The police will find it."}</p>`);
+}
+
+function useItem(id) {
+  const s = State.v;
+  if (!have(s, id)) return;
+  take(s, id, 1);
+  let msg = "";
+  if (id === "medkit") { heal(s, 25); msg = "You staple yourself back together. +25 health."; }
+  if (id === "burner") { addCase(s, -6); heat(s, -3); msg = "You make three calls, then drop it off the tram bridge. Your file gets a little thinner."; }
+  drawSidebar(); Save.auto();
+  bagDialog();
+  document.getElementById("dlg-body").insertAdjacentHTML("afterbegin", `<p class="hand">${msg}</p>`);
+}
+
+function whoDialog() {
+  const s = State.v;
+  s.whoNew = 0; drawSidebar(); Save.auto();
+  const groups = {};
+  for (const k in WHO) (groups[WHO[k].group] = groups[WHO[k].group] || []).push(k);
+  const total = Object.keys(WHO).length, known = Object.keys(WHO).filter(k => s.met[k]).length;
+  const secrets = Object.keys(WHO).filter(k => s.met[k] && WHO[k].when(s)).length;
+  let html = `<p class="meta">${known} of ${total} known. ${secrets} secret${secrets === 1 ? "" : "s"} uncovered.</p>`;
+  for (const g in groups) {
+    html += `<h4>${g}</h4>`;
+    const hidden = groups[g].filter(k => !s.met[k]).length;
+    html += groups[g].filter(k => s.met[k]).map(k => {
+      const W = WHO[k];
+      const open = W.when(s);
+      return `<div class="who-entry"><b>${W.name}</b><br><small>${W.role}</small>
+        <p>${W.text}</p><p><i>Wants:</i> ${W.wants}</p>
+        ${open ? `<p class="secret"><span class="stamp sm">secret</span> ${W.secret}</p>` : `<p class="meta">There's more to know. ${W.hint}</p>`}</div>`;
+    }).join("");
+    if (hidden) html += `<div class="who-entry locked">??? <small>${hidden} more you haven't met yet.</small></div>`;
+  }
+  if (s.crew.length) {
+    html += `<h4>Your people</h4>` + s.crew.map(c => `<div class="who-entry"><b>${esc(c.name)}</b><br><small>${SKILLS[c.skill].name} ${c.lvl}, ${jobName(s, c)}, ${gbp(c.wage)} a day</small>
+      <p>${cap(c.quirk)}. Loyalty ${c.loyalty} out of 100.</p></div>`).join("");
+  }
+  Dialog.open("Who's Who in Varn", html);
 }
 
 function creditsDialog() {
@@ -504,6 +684,9 @@ document.addEventListener("click", (e) => {
   else if (t.id === "nav-saves") savesDialog();
   else if (t.id === "nav-ledger") ledgerDialog();
   else if (t.id === "nav-credits") creditsDialog();
+  else if (t.id === "nav-bag") bagDialog();
+  else if (t.id === "nav-who") whoDialog();
+  else if (t.dataset.use) useItem(t.dataset.use);
   else if (t.id === "nav-restart") Dialog.ask("Start over?", "The autosave goes too. Saved slots stay.", "Start over", () => Engine.restart());
   else if (t.dataset.yes) { const f = Dialog.pending; Dialog.pending = null; Dialog.close(); if (f) f(); }
   else if (t.id === "dlg-close" || t.id === "dialog") Dialog.close();

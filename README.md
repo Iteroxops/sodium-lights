@@ -7,10 +7,19 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
 - **Own** noodle carts, pawn counters, clinics, clubs, data dens, tenement blocks, a tower floor.
   Run them clean or dirty.
 - **Hire** crew with odd habits and pay them, or don't, and see what happens.
-- **Work for** (or against) four powers: OkLin the megacorp, the Tallymen syndicate,
-  the Drowned Choir underground, and the City Assembly.
-- **Six ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
-  or simply buying the skyline. Plus walking away, and several ways to lose.
+- **Work for** (or against) five powers: OkLin the megacorp, the Tallymen syndicate,
+  the Drowned Choir underground, the City Assembly, and the Civic Police.
+- **Carry things**: drugs, cooking chemicals, med kits, burners, fake IDs, knives, a pistol.
+  Buy from Auntie Vell and Tin Pedro under the flyover.
+- **Deal**: on a corner, or turn any business into a front that sells your stock every night.
+  No stock, no sales. Cook your own at a clinic or fab works.
+- **Mind the police**: the Civic Police are a faction, and they are bent. Your police file
+  grows with every deal. Without a gang or protection they'll shake you down on the street.
+  Two busts and you're inside.
+- **Seven ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
+  police boss, or simply buying the skyline. Plus walking away, and several ways to lose.
+- **Who's Who**: a hidden encyclopaedia of every character and faction, filled in as you
+  meet them, each with a secret you only learn later.
 
 Every picture is a real photograph by a credited photographer. See [CREDITS.md](CREDITS.md).
 
@@ -46,7 +55,7 @@ PROCESS.md          the research behind it and who made what
 Story.add("Noodles", {
   img: "food",
   render: (s) => `
-    <p>The broth is mostly salt. You have ${yen(s.cash)}.</p>
+    <p>The broth is mostly salt. You have ${gbp(s.cash)}.</p>
     ${choices([
       link("Buy a bowl", "Noodles", s => { s.cash -= 5; heal(s, 3); }),
       link("Leave", "Street"),

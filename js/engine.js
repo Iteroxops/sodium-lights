@@ -169,6 +169,7 @@ const Save = {
     try {
       const d = JSON.parse(raw);
       State.v = Object.assign(clone(Engine.initial), d.v);
+      if (Engine.migrate) Engine.migrate(State.v);
       State.history = []; State.index = -1;
       Engine.go(d.passage, { noAuto: quiet });
       return true;
