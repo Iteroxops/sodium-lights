@@ -689,10 +689,27 @@ function whoDialog() {
   Dialog.open("Who's Who in Varn", html);
 }
 
+function settingsDialog() {
+  const cur = Pics.folder();
+  const rows = Object.keys(Pics.sets).map(id => {
+    const set = Pics.sets[id];
+    const active = id === cur;
+    return `<li class="${active ? "active" : ""}">
+      <button data-img-folder="${esc(id)}" ${active ? "disabled" : ""}>${active ? "Active" : "Use"}</button>
+      <span><b>${esc(set.label)}</b><br><small>${esc(set.desc)}</small></span>
+    </li>`;
+  }).join("");
+  Dialog.open("Settings", `
+    <h4>Image folder</h4>
+    <ul class="settings-list">${rows}</ul>
+    <p class="meta">Changes take effect right away and stay saved in this browser.</p>`);
+}
+
 function creditsDialog() {
-  fetch("img/credits.json").then(r => r.json()).then(list => {
+  const cur = Pics.sets[Pics.folder()];
+  fetch(cur.dir + "/credits.json").then(r => r.json()).then(list => {
     const rows = list.map(c => `<li><b>${esc(c.key)}</b>: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a>, by ${esc(c.artist)} (${esc(c.license)})</li>`).join("");
-    Dialog.open("Who made this", creditsText() + `<h4>Photographs</h4><ul class="credits">${rows}</ul>`);
+    Dialog.open("Who made this", creditsText() + `<h4>Photographs (${esc(cur.label)})</h4><ul class="credits">${rows}</ul>`);
   }).catch(() => Dialog.open("Who made this", creditsText() + "<p>See CREDITS.md for the photographers.</p>"));
 }
 
@@ -714,10 +731,12 @@ document.addEventListener("click", (e) => {
   if (t.id === "nav-back") Engine.back();
   else if (t.id === "nav-fwd") Engine.forward();
   else if (t.id === "nav-saves") savesDialog();
+  else if (t.id === "nav-settings") settingsDialog();
   else if (t.id === "nav-ledger") ledgerDialog();
   else if (t.id === "nav-credits") creditsDialog();
   else if (t.id === "nav-bag") bagDialog();
   else if (t.id === "nav-who") whoDialog();
+  else if (t.dataset.imgFolder) { Pics.setFolder(t.dataset.imgFolder); settingsDialog(); }
   else if (t.dataset.use) useItem(t.dataset.use);
   else if (t.id === "nav-restart") Dialog.ask("Start over?", "The autosave goes too. Saved slots stay.", "Start over", () => Engine.restart());
   else if (t.dataset.yes) { const f = Dialog.pending; Dialog.pending = null; Dialog.close(); if (f) f(); }

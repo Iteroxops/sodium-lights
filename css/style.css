@@ -201,6 +201,12 @@ input {
 .sheet .goals li.ready::after { content: " ready"; color: var(--red); font: 700 .7rem var(--mono); text-transform: uppercase; margin-left: .3rem; }
 .saves td { padding: .3rem .5rem .3rem 0; }
 .credits li { margin: .2rem 0; font-size: .9em; }
+.settings-list { list-style: none; padding: 0; margin: .4rem 0 .8rem; }
+.settings-list li { display: flex; align-items: flex-start; gap: .7rem; padding: .5rem 0; border-top: 1px dotted #b5a385; }
+.settings-list li:first-child { border-top: 0; }
+.settings-list li.active button { border-color: var(--red); color: var(--red); opacity: 1; font-weight: 700; }
+.settings-list button { flex: none; min-width: 4.5rem; text-align: center; }
+.settings-list small { color: #6d5d47; }
 
 /* ---------- small screens: sidebar on top, like SugarCube's stowed bar ---------- */
 @media (max-width: 760px) {

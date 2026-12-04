@@ -190,12 +190,34 @@ const Save = {
  * reads as one hand-assembled scrapbook, not a pile of mismatched stock. */
 const Pics = {
   list: {},  // filled by data.js: key -> {file, caption}
+  sets: {
+    img: {
+      label: "Wikimedia Commons (img/)",
+      dir: "img",
+      desc: "Original street photography from Wikimedia Commons.",
+    },
+    "img-google": {
+      label: "Google Images (img-google/)",
+      dir: "img-google",
+      desc: "Alternate real photographs found via Google Search.",
+    },
+  },
+  folder() {
+    const saved = Save.get("img-folder");
+    return saved && this.sets[saved] ? saved : "img";
+  },
+  setFolder(id) {
+    if (!this.sets[id]) return;
+    Save.set("img-folder", id);
+    if (State.passage) Engine.render();
+  },
   html(key) {
     const p = this.list[key];
     if (!p) return "";
     const tilt = ((key.length * 37) % 7 - 3) * 0.35; // fixed per photo, not random per visit
+    const dir = this.sets[this.folder()].dir;
     return `<figure class="pic" style="--tilt:${tilt}deg;--lift:${p.lift || 1}">
-      <div class="frame"><img src="img/${p.file}" alt="${esc(p.alt || p.caption)}" loading="lazy"></div>
+      <div class="frame"><img src="${dir}/${p.file}" alt="${esc(p.alt || p.caption)}" loading="lazy"></div>
       <figcaption>${p.caption}</figcaption></figure>`;
   },
 };
