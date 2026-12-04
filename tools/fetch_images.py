@@ -30,6 +30,7 @@ PHOTOS = {
     "uptown":  "File:Buildings with colorful neon street signs at blue hour, Shinjuku, Tokyo.jpg",
     "housing": "File:The Yick Cheong Building, Hong Kong 16 August 2016.jpg",
     "crowd":   "File:Hong Kong Alley at Night China (26201437284).jpg",
+    "docks":   "File:Kwai Tsing Container Terminals at night.JPG",
 }
 
 

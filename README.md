@@ -16,8 +16,22 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
 - **Mind the police**: the Civic Police are a faction, and they are bent. Your police file
   grows with every deal. Without a gang or protection they'll shake you down on the street.
   Two busts and you're inside.
-- **Seven ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
-  police boss, or simply buying the skyline. Plus walking away, and several ways to lose.
+- **A city to climb**: seven districts, from the Sump to Glassline. You start at the bottom
+  and the tram takes you further as your name grows. Richer districts pay more, sell for more,
+  and have more police.
+- **A conscience**: dozens of choices make you kinder or crueller. Shopkeepers, the Choir,
+  your crew, Doc Sorrel and strangers all react to who you've become.
+- **Cut your product**: sell it clean, cut, or stepped on hard. Cut drugs make more money and
+  kill people. The dead have mothers, and some of them have fathers with guns.
+- **Use**: Glint, Drift and Blackwater all help you, and all of them hook you. Withdrawal hurts.
+  Dry out at Doc Sorrel's, or don't.
+- **Careers**: sign up as a (bent or honest) constable, or join OkLin's Special Projects as a
+  field agent, and get paid every night.
+- **Thirteen ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
+  police boss, honest Commissioner, OkLin spymaster, kingpin, the Saint of the Sump, the
+  Butcher of Varn, buying the skyline, or walking away. More than fifteen ways to die, and
+  each one remembers who did it: the police, the Tallymen, a rival crew, an OkLin cleaner,
+  your own crew, a grieving father, the flood, your own product.
 - **Who's Who**: a hidden encyclopaedia of every character and faction, filled in as you
   meet them, each with a secret you only learn later.
 
@@ -43,6 +57,7 @@ js/engine.js        tiny runtime: passages, links, history, saves (no dependenci
 js/data.js          numbers and nouns: businesses, chrome, crew names, contracts, photos
 js/game.js          rules: skill checks, the nightly money cycle, events, endings, sidebar
 js/passages.js      the story, one Story.add() per passage
+js/city.js          districts, the tram, morality, cutting, addiction, careers, new endings
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)

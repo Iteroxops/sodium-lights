@@ -222,3 +222,12 @@ input {
 .who-entry .secret { color: #6b1f18; }
 .who-entry .stamp { margin-left: 0; margin-right: .4rem; }
 #ui-bar nav button[hidden] { display: none; }
+
+/* conscience: the sidebar label and the street's reaction to you */
+.moral-cruel { color: var(--red); font-weight: 700; }
+.moral-hard { color: var(--sodium); }
+.moral-grey { opacity: .8; }
+.moral-decent { color: var(--teal); }
+.moral-kind { color: var(--teal); font-weight: 700; }
+.react { font-style: italic; opacity: .85; }
+.moral-note { font-size: .9em; opacity: .75; transform: rotate(-.4deg); }

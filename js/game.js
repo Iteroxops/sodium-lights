@@ -16,6 +16,9 @@ const INITIAL = {
   fac: { corp: { st: 0, rank: 0 }, tally: { st: 0, rank: 0 }, choir: { st: 0, rank: 0 }, assembly: { st: 0, rank: 0 }, police: { st: 0, rank: 0 } },
   inv: {}, case: 0, busts: 0, stop: false, dealing: false,
   met: {}, whoNew: 0,
+  loc: "sump", moral: 0, cut: 0, deaths: 0, sold: 0, given: 0,
+  addict: 0, usedDay: 0, highDay: -1, glintDay: -1, withdrawal: false,
+  career: null, ops: 0, lastHurt: null, deathBy: null,
   shares: 0, price: 240, priceWas: 240,
   flags: {}, done: {}, cooldown: {}, jobDay: {},
   out: [], report: [], back: "Street", sel: null,
@@ -52,7 +55,11 @@ function gearBonus(s, k) {
   }
   return best;
 }
-function skill(s, k) { return s.skills[k] + chromeBonus(s, k) + gearBonus(s, k); }
+function skill(s, k) {
+  const high = s.highDay === s.day ? 2 : 0;       // Blackwater
+  const sick = s.withdrawal ? 1 : 0;              // coming down
+  return Math.max(0, s.skills[k] + chromeBonus(s, k) + gearBonus(s, k) + high - sick);
+}
 
 /* ---------- inventory ---------- */
 const have = (s, id) => s.inv[id] || 0;
@@ -83,7 +90,10 @@ function protectedBy(s) {
 }
 /* After street work: maybe the Civic Police want a word. */
 function maybeStop(s, extra) {
-  const ch = protectedBy(s) ? 0.03 : 0.15 + s.heat / 400 + s.case / 500 + (extra || 0);
+  if (s.career === "police") return;          // they don't stop their own
+  let ch = protectedBy(s) ? 0.03 : 0.15 + s.heat / 400 + s.case / 500 + (extra || 0);
+  ch *= REGIONS[s.loc] ? REGIONS[s.loc].police : 1;
+  if (s.moral <= -60 && repN(s) >= 30) ch *= 0.6;   // even Kipp is careful with you
   if (Math.random() < ch) s.stop = true;
 }
 /* Are you holding? Drugs live at your businesses if you own one,
@@ -111,14 +121,16 @@ function frontSales(s, h) {
     const n = Math.min(cap, have(s, d));
     if (!n) continue;
     take(s, d, n); cap -= n;
-    take_ += n * ITEMS[d].street * (0.85 + Math.random() * 0.3);
+    take_ += n * ITEMS[d].street * CUTS[s.cut].mult * (0.85 + Math.random() * 0.3);
     caseUp += n * ITEMS[d].case;
     sold.push(n + " " + ITEMS[d].name);
+    s.sold += n;
+    overdoses(s, d, n);
   }
   if (!sold.length) return [0, `  Front: nothing to sell. Your stock is empty.`];
   addCase(s, caseUp);
   heat(s, caseUp * 0.3);
-  return [Math.round(take_), `  Front: moved ${sold.join(", ")} for ${gbp(take_)}.`];
+  return [Math.round(take_), `  Front: moved ${sold.join(", ")}${s.cut ? " (" + CUTS[s.cut].short + ")" : ""} for ${gbp(take_)}.`];
 }
 
 /* Skill + 2d6 vs a number. Shown to the player like a tabletop roll,
@@ -148,7 +160,8 @@ function money(s, n) {
   s.cash += n;
   if (n > 0) s.earned += n;
 }
-function hurt(s, n) {
+function hurt(s, n, by) {
+  s.lastHurt = by || "street";
   // guards soak some of it
   const guards = s.crew.filter(c => c.job === "guard").length;
   n = Math.round(n * (1 - 0.25 * Math.min(guards, 2)));
@@ -162,6 +175,8 @@ function repN(s) { return Math.floor(s.rep); }
 
 function standing(s, f, n) {
   const F = s.fac[f];
+  if (n > 0 && f === "choir") n *= s.moral >= 30 ? 1.25 : s.moral <= -30 ? 0.5 : 1;
+  if (n > 0 && f === "tally") n *= s.moral <= -30 ? 1.25 : 1;
   F.st = clamp(F.st + n, -100, 150);
   let r = 0;
   for (let i = 0; i < RANK_AT.length; i++) if (F.st >= RANK_AT[i]) r = i;
@@ -231,7 +246,7 @@ function makeRecruit(s) {
   const lvl = clamp(rnd(2, 4) + Math.floor(repN(s) / 25), 2, 9);
   return {
     id: s.nextId++, name: `${pick(CREW_FIRST)} ${pick(CREW_HANDLE)}`, skill: k, lvl,
-    wage: 12 + lvl * lvl * 3, loyalty: 55, quirk: pick(CREW_QUIRK), job: "idle",
+    wage: 12 + lvl * lvl * 3, loyalty: clamp(55 + Math.round(s.moral / 5), 20, 80), quirk: pick(CREW_QUIRK), job: "idle",
   };
 }
 function refreshRecruits(s) {
@@ -278,6 +293,7 @@ function runContract(s, c, way) {
     standing(s, c.fac, c.st);
     for (const f in c.hurts || {}) standing(s, f, -c.hurts[f]);
     for (const f in c.also || {}) standing(s, f, c.also[f]);
+    if (c.moral) conscience(s, c.moral);
     if (c.caseCut) { addCase(s, -c.caseCut); say(s, `<p class="meta">Somebody at the station loses a few pages of your file.</p>`); }
     if (c.flag) { s.flags[c.flag] = true; s.done[c.title] = true; }
     else s.cooldown[c.title] = s.day + 3;
@@ -286,7 +302,7 @@ function runContract(s, c, way) {
     heat(s, Math.ceil(c.heat * 1.5) + 2);
     standing(s, c.fac, -2);
     let line = pick(LOSE_LINES);
-    if (k === "muscle") line += ` It costs you ${hurt(s, rnd(8, 18))} health.`;
+    if (k === "muscle") line += ` It costs you ${hurt(s, rnd(8, 18), ({ police: "police", tally: "tally", corp: "corp" })[c.fac] || "job")} health.`;
     say(s, `<p>${line}</p>`);
     s.cooldown[c.title] = s.day + 2;
     train(s, k, 1);
@@ -323,12 +339,17 @@ function goals(s) {
     root: skill(s, "tech") >= 12 && s.flags.ghost && s.holdings.some(h => h.type === "den"),
     owner: netWorth(s) >= 2500000,
     police: s.fac.police.rank >= 4 && (s.flags.harrowFile || s.cash >= 100000),
+    agent: s.career === "agent" && s.fac.corp.rank >= 3 && s.ops >= 12,
+    kingpin: s.sold >= 1200 && s.holdings.filter(h => h.front).length >= 3 && !!s.flags.cooked && (s.fac.tally.rank >= 2 || s.crew.filter(c => c.skill === "muscle").length >= 3),
+    saint: s.moral >= 75 && repN(s) >= 60 && s.given >= 30000,
+    butcher: s.moral <= -75 && repN(s) >= 60 && s.crew.length >= 4,
   };
 }
 
 Engine.guard = (s, dest) => {
   if (s.ending) return "Ending";
-  if (s.health <= 0) { s.ending = "dead"; return "Ending"; }
+  if (s.health <= 0) { s.ending = "dead"; s.deathBy = s.lastHurt || "street"; return "Ending"; }
+  if (s.addict >= 100) { s.ending = "addicted"; return "Ending"; }
   if (s.heat >= 100) {
     if (!s.flags.bailedOut && (s.fac.corp.rank >= 3 || s.fac.tally.rank >= 3 || s.fac.assembly.rank >= 3 || s.fac.police.rank >= 3)) {
       s.flags.bailedOut = true; s.heat = 60;
@@ -417,6 +438,9 @@ function endOfDay(s) {
     money(s, div);
     R.push(["line", `OkLin dividend: ${gbp(div)}. Share price ${gbp(s.price)} (${s.price >= s.priceWas ? "up" : "down"}).`]);
   }
+
+  // careers, habits, consequences (city.js)
+  nightlyCity(s, R);
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
@@ -516,7 +540,7 @@ function drawSidebar() {
   }).join("");
   el.innerHTML = `
     <p class="who">${esc(s.name)}<br><small>${tier(s)} · ${HOMES[s.home].name}</small></p>
-    <p class="when">Day ${s.day}, ${SLOTS[Math.min(s.slot, 2)].toLowerCase()}</p>
+    <p class="when">Day ${s.day}, ${SLOTS[Math.min(s.slot, 2)].toLowerCase()}<br><small>${REGIONS[s.loc] ? REGIONS[s.loc].name : ""}</small></p>
     <table class="nums">
       <tr><td>Cash</td><td class="${s.cash < 0 ? "neg" : ""}">${gbp(s.cash)}</td></tr>
       ${s.debt ? `<tr><td>Debt</td><td class="neg">${gbp(s.debt)}</td></tr>` : ""}
@@ -525,6 +549,9 @@ function drawSidebar() {
       <tr><td>Heat</td><td>${Math.round(s.heat)}</td></tr>
       <tr><td colspan="2">${bar(s.heat, 100, "heat")}</td></tr>
       <tr><td>Street name</td><td>${repN(s)}</td></tr>
+      <tr><td>People say</td><td class="moral-${moralKey(s)}">${moralLabel(s)}</td></tr>
+      ${s.addict >= 10 ? `<tr><td>Habit</td><td class="neg">${Math.round(s.addict)}${s.withdrawal ? " · sick" : ""}</td></tr><tr><td colspan="2">${bar(s.addict, 100, "heat")}</td></tr>` : ""}
+      ${s.career ? `<tr><td>Job</td><td>${CAREERS[s.career].name}</td></tr>` : ""}
       ${s.case >= 1 ? `<tr><td>Police file</td><td>${Math.round(s.case)}</td></tr><tr><td colspan="2">${bar(s.case, 100, "case")}</td></tr>` : ""}
       ${drugUnits(s) ? `<tr><td>Stock</td><td>${drugUnits(s)} units</td></tr>` : ""}
     </table>
@@ -585,6 +612,7 @@ function ledgerDialog() {
     ${s.shares ? `<p>${s.shares} OkLin shares at ${gbp(s.price)}.</p>` : ""}
     <h4>Who works for you</h4><ul>${crew}</ul>
     <h4>Chrome</h4><p>${chrome}</p>
+    <h4>Conscience</h4><p>People call you <b>${moralLabel(s).toLowerCase()}</b> (${Math.round(s.moral)} on a scale from -100 to 100).${s.deaths ? ` <span class="neg">${s.deaths} ${s.deaths === 1 ? "person has" : "people have"} died on drugs you sold.</span>` : ""}${s.given ? ` You've given away ${gbp(s.given)}.` : ""}${s.addict >= 10 ? ` Your habit is at ${Math.round(s.addict)}.` : ""}</p>
     <h4>The law</h4><p>Your police file: <b>${Math.round(s.case)}</b> of 100.${protectedBy(s) ? ` On the street, ${protectedBy(s)} keep the uniforms off you.` : " Nobody is protecting you on the street."}${s.busts ? ` Busted ${s.busts} time${s.busts > 1 ? "s" : ""}.` : ""}</p>
     <h4>The way up</h4>
     <ul class="goals">
@@ -594,7 +622,11 @@ function ledgerDialog() {
       <li class="${g.assembly ? "ready" : ""}">Assembly speaker with £150k and a street name of 60: run the city.</li>
       <li class="${g.root ? "ready" : ""}">Tech 12, a data den, and a voice in the wires: take root.</li>
       <li class="${g.owner ? "ready" : ""}">Worth £2.5 million: buy the skyline.</li>
-      <li class="${g.police ? "ready" : ""}">Untouchable in the Civic Police, with Harrow's ledger or £100k for the captains: take the badge.</li>
+      <li class="${g.police ? "ready" : ""}">Untouchable in the Civic Police, with Harrow's ledger or £100k for the captains: take the badge. (Kind enough, and you could clean it up instead.)</li>
+      <li class="${g.agent ? "ready" : ""}">OkLin field agent, vice president or better, twelve operations done: run Special Projects.</li>
+      <li class="${g.kingpin ? "ready" : ""}">1,200 units sold, three fronts, your own cook, and muscle behind you: own the drug trade.</li>
+      <li class="${g.saint ? "ready" : ""}">Kind to the bone (75), a street name of 60, £30k given away: become the Saint of the Sump.</li>
+      <li class="${g.butcher ? "ready" : ""}">Cruel to the bone (-75), a street name of 60, four crew: rule Varn by fear.</li>
     </ul>
     <p class="meta">You don't have to pick one. You don't have to pick any.</p>
     ${book ? `<h4>Last week</h4><table class="nums wide"><tr><th></th><th>Cash</th><th>Worth</th></tr>${book}</table>` : ""}`);

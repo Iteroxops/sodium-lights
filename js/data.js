@@ -369,6 +369,7 @@ const ORIGINS = {
 /* Real photographs by real people, all freely licensed. See CREDITS.md. */
 Object.assign(Pics.list, {
   street:  { file: "street.jpg",  caption: "Lantern Street, the night you arrived." },
+  docks:   { file: "docks.jpg", lift: 1.3,   caption: "The docks. Every crate counted, a tenth of them twice." },
   alley:   { file: "alley.jpg", lift: 1.4,   caption: "The back way. There is always a back way." },
   sump:    { file: "sump.jpg", lift: 1.5,    caption: "The Sump. Mind the drip." },
   aerial:  { file: "aerial.jpg",  caption: "Varn from the tram bridge. Sixty thousand roofs, all leaking." },

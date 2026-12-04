@@ -80,9 +80,11 @@ Story.add("Arrival", {
       <li>Five powers run Varn, and one of them wears a uniform. Work for them, against them, or both. Check the <b>Ledger</b> for the ways to the top.</li>
       <li>Your <b>police file</b> grows when you deal. The Civic Police are bent: friends, a gang or a bodyguard keep them off you. Nobody else will.</li>
       <li>Your <b>Bag</b> holds what you carry. <b>Who's Who</b> fills in as you meet people.</li>
+      <li>Varn is seven districts. You start in the Sump. Better districts open up as your name grows: they pay more, and they watch you closer. Take the tram.</li>
+      <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
     <p>Above you somebody is frying onions. Below you, the water is a foot higher than it was yesterday.</p>
-    ${choices([link("Go out", "Street", null, { cls: "big" })])}`,
+    ${choices([link("Go out", "Street", s => { s.loc = "sump"; }, { cls: "big" })])}`,
 });
 
 /* ============ the hub ============ */
@@ -99,64 +101,13 @@ const STREET_TEXT = [
    "Night. The tram stops running at one. After that, Varn belongs to whoever's still awake."],
 ];
 
-Story.add("Street", {
-  img: s => ["market", "street", "alley"][Math.min(s.slot, 2)],
-  render: (s) => {
-    const t = STREET_TEXT[Math.min(s.slot, 2)][s.day % 3];
-    const night = s.slot === 2;
-    const g = goals(s);
-    const finales = [
-      g.corp && link("Call the board together", "Finale_corp", null, { cls: "gold" }),
-      g.tally && link("Visit Grandmother Sept", "Finale_tally", null, { cls: "gold" }),
-      g.choir && link("Tell Pip it's time", "Finale_choir", null, { cls: "gold" }),
-      g.assembly && link("Announce your run for Speaker", "Finale_assembly", null, { cls: "gold" }),
-      g.root && link("Answer the voice in the wires", "Finale_root", null, { cls: "gold" }),
-      g.owner && link("Buy the skyline", "Finale_owner", null, { cls: "gold" }),
-      g.police && link("Go and see the precinct captains", "Finale_police", null, { cls: "gold" }),
-    ].filter(Boolean);
-    return `
-    <p>${t}</p>
-    ${finales.length ? `<div class="finale"><h3>The top is right there</h3>${choices(finales)}</div>` : ""}
-    <div class="cols">
-    <section><h3>Earn</h3>${choices([
-      doIt("Run courier jobs", courier, { title: "Safe, tiring, poor" }),
-      doIt("Pick through the Sump for scrap", scav, { title: "Cunning" }),
-      doIt("Work a mark on Lantern Street", mark, { title: "Charm. Draws heat." }),
-      doIt("Skim a wallet node", skim, { title: "Tech. Draws more heat." }),
-      night ? doIt("Fight in the pit under the tram depot", fight, { title: "Muscle. It hurts." }) : dead("Fight in the pit", "nights only"),
-      drugUnits(s) ? doIt("Deal on a corner", deal, { title: "Charm. Sells fast, draws the police." }) : dead("Deal on a corner", "nothing to sell"),
-    ])}</section>
-    <section><h3>People</h3>${choices([
-      link("The Drowned Lamp (bar)", "Bar"),
-      s.crew.length ? link(`Your crew (${s.crew.length})`, "Crew") : null,
-    ])}
-    <h3>Business</h3>${choices([
-      link("Mother Ilse's realty", "Realty"),
-      s.holdings.length ? link(`Your businesses (${s.holdings.length})`, "Holdings") : null,
-      link("The market under the flyover", "Flyover"),
-      link("OkLin share terminal", "Shares"),
-      link("Fennick's back room (loans)", "Loans"),
-    ])}</section>
-    <section><h3>Body</h3>${choices([
-      link("Doc Sorrel's clinic", "Clinic"),
-      link("Train", "Train"),
-      link("Find somewhere else to live", "Housing"),
-      doIt("Go home and sleep it off", restAct),
-      s.heat >= 20 ? doIt("Lie low for a while", lieLow, { title: "Heat down, nothing earned" }) : null,
-    ])}</section>
-    </div>
-    ${choices([
-      link("Call it a day", "Nightfall", endOfDay, { cls: "quiet" }),
-      netWorth(s) >= 50000 ? link("Walk away from all of it", "Retire", null, { cls: "quiet" }) : null,
-    ])}`;
-  },
-});
+/* The Street hub lives in city.js now: one per district. */
 
 /* ============ street jobs ============ */
 
 function courier(s) {
   s.pic = "train";
-  const pay = rnd(35, 65) + s.skills.muscle * 4;
+  const pay = Math.round((rnd(35, 65) + s.skills.muscle * 4) * regionPay(s));
   money(s, pay);
   const h = hurt(s, 3);
   say(s, `<p>${pick([
@@ -181,7 +132,7 @@ function scav(s) {
     money(s, find);
     say(s, `<p>You find ${what}. The scrap man on Fourth gives you ${gbp(find)}.</p>`);
   } else {
-    const h = hurt(s, rnd(5, 12));
+    const h = hurt(s, rnd(5, 12), "job");
     say(s, `<p>${pick(["A ceiling gives way.", "Rusted rebar opens your arm.", "Someone else found the spot first, and they had a pipe."])} You lose ${h} health and find nothing.</p>`);
   }
   train(s, "cunning", 1);
@@ -194,7 +145,7 @@ function mark(s) {
   const r = check(s, "charm", 8);
   say(s, r.line);
   if (r.ok) {
-    const take = rnd(80, 180) + skill(s, "charm") * 12;
+    const take = Math.round((rnd(80, 180) + skill(s, "charm") * 12) * regionPay(s));
     money(s, take); heat(s, 4); rep(s, 0.5);
     say(s, `<p>${pick([
       "A tourist from upriver wants a 'real Sump experience'. You sell him one: a guided tour of a building that doesn't exist.",
@@ -215,7 +166,7 @@ function skim(s) {
   const r = check(s, "tech", 9);
   say(s, r.line);
   if (r.ok) {
-    const take = rnd(150, 350) + skill(s, "tech") * 22;
+    const take = Math.round((rnd(150, 350) + skill(s, "tech") * 22) * regionPay(s));
     money(s, take); heat(s, 6);
     say(s, `<p>You sit in a café with a cracked handset and a stolen sniffer and lift fractions of a penny off every payment that passes. By closing time the fractions add up to ${gbp(take)}.</p>`);
   } else {
@@ -237,10 +188,10 @@ function fight(s) {
   if (r.ok) {
     const purse = 100 + repN(s) * 6;
     money(s, purse); rep(s, 3);
-    const h = hurt(s, rnd(4, 10));
+    const h = hurt(s, rnd(4, 10), "pit");
     say(s, `<p>You face ${foe}. The crowd is loud, then louder. You win. The purse is ${gbp(purse)}, minus ${h} health in bruises.</p>`);
   } else {
-    const h = hurt(s, rnd(15, 28));
+    const h = hurt(s, rnd(15, 28), "pit");
     rep(s, -1);
     say(s, `<p>You face ${foe}. You remember the first minute. Somebody carries you out. That cost ${h} health.</p>`);
   }
@@ -261,17 +212,19 @@ function deal(s) {
     const n = Math.min(room, have(s, d));
     if (!n) continue;
     take(s, d, n); room -= n;
-    made += n * ITEMS[d].street * (r.ok ? 1.1 : 0.8);
+    made += n * ITEMS[d].street * (r.ok ? 1.1 : 0.8) * CUTS[s.cut].mult * (REGIONS[s.loc] || REGIONS.sump).price;
+    overdoses(s, d, n);
     caseUp += n * ITEMS[d].case * 1.5;
     sold.push(n + " " + ITEMS[d].name);
   }
+  made = Math.round(made);
   money(s, made); addCase(s, caseUp); heat(s, 3);
   say(s, `<p>${r.ok ? pick([
     "You stand outside the all-night laundry and the customers find you. They always find you.",
     "Shift change at the docks. You sell out of your coat pockets in twenty minutes.",
     "A Glassline kid pulls up in a car worth more than your street and buys like it's a dare.",
   ]) : "Slow night. Everyone's skint, or scared, or both. You shift a little and haggle the rest away."}</p>
-  <p>You sell ${sold.join(", ")} for ${gbp(made)}.</p>`);
+  <p>You sell ${sold.join(", ")}${s.cut ? `, ${CUTS[s.cut].short}` : ""}, for ${gbp(made)}.</p>`);
   train(s, "charm", 1);
   maybeStop(s, 0.15);
   if (!s.stop) s.dealing = false;
@@ -336,7 +289,7 @@ function stopScene(s) {
           const fee = Math.min(Math.max(0, s.cash), rnd(10, 40));
           s.cash -= fee;
           let line = `They turn out your pockets and find nothing worth taking, so they take ${gbp(fee)} for their trouble.`;
-          if (Math.random() < 0.4) line += ` Kipp shoves you into the wall on the way past, for the cameras that aren't working. ${hurt(s, rnd(3, 8))} health.`;
+          if (Math.random() < 0.4) line += ` Kipp shoves you into the wall on the way past, for the cameras that aren't working. ${hurt(s, rnd(3, 8), "police")} health.`;
           say(s, `<p>${line}</p>`);
         }
       }),
@@ -366,7 +319,7 @@ function stopScene(s) {
 }
 
 function stopGoesBad(s, why, extraHurt) {
-  const h = hurt(s, rnd(8, 16) + (extraHurt || 0));
+  const h = hurt(s, rnd(8, 16) + (extraHurt || 0), "police");
   let line = `${why} You lose ${h} health in an alley with no cameras.`;
   if (carrying(s)) { const lost = confiscate(s); addCase(s, 15); line += ` They take ${lost.join(" and ")}, and your name goes in the file.`; }
   else { const fee = Math.min(Math.max(0, s.cash), rnd(30, 90)); s.cash -= fee; line += ` They take ${gbp(fee)} on the way out.`; }
@@ -421,6 +374,7 @@ Story.add("Flyover", {
       <h3>Supplies</h3>
       <ul class="choices">${supplies}</ul>
       <p class="meta">You have ${drugUnits(s)} units of stock. Check your Bag in the sidebar.</p>
+      ${vell ? cutLinks(s, "Flyover") : ""}
       ${choices([link("Back to the street", "Street")])}`;
   },
 });
@@ -449,7 +403,7 @@ Story.add("Morning", {
     ])}</p>
     ${s.health < 30 ? `<p class="bad">You feel terrible. You should see Doc Sorrel, or at least sleep.</p>` : ""}
     ${s.heat > 70 ? `<p class="bad">There's a drone parked across the street. It has been there all night.</p>` : ""}
-    ${choices([link("Out you go", "Street", null, { cls: "big" })])}`,
+    ${choices([link("Out you go", "Street", s => { s.loc = homeRegion(s); }, { cls: "big" })])}`,
 });
 
 /* ============ the bar ============ */
@@ -585,6 +539,7 @@ Story.add("Holdings", {
     return `<h2>Your businesses</h2>
       <p>Ilse's cat has followed you. It inspects each property and seems unimpressed.</p>
       ${s.holdings.some(h => h.front) ? `<p class="meta">Fronts sell from your stock every night: ${drugUnits(s)} units right now. No stock, no sales. Buy at the flyover, or cook it at a clinic or fab works.</p>` : ""}
+      ${s.holdings.some(h => h.front) ? cutLinks(s, "Holdings") : ""}
       ${rows}${choices([link("Buy more", "Realty"), link("Back to the street", "Street")])}`;
   },
 });
@@ -617,7 +572,7 @@ function cook(s, R) {
     addCase(s, 2);
     say(s, `<p>You lock the back room, put the extractor on full and work through the evening in a borrowed respirator. ${n} ${R.name}, bagged and labelled with a little sun with teeth.</p>`);
   } else {
-    const h = hurt(s, rnd(5, 15));
+    const h = hurt(s, rnd(5, 15), "cook");
     addCase(s, 5);
     say(s, `<p>Something goes the wrong colour. You get out before the smoke does. The drum's ruined, the neighbours are asking questions, and you've lost ${h} health.</p>`);
   }
@@ -688,7 +643,7 @@ Story.add("Clinic", {
   img: "clinic",
   render: (s) => {
     const miss = s.maxHealth - s.health;
-    const healCost = miss * 3;
+    const healCost = Math.round(miss * 3 * (s.moral >= 40 ? 0.6 : s.moral <= -60 ? 1.5 : 1));
     const can = !dayOver(s);
     const chrome = Object.keys(CHROME).filter(id => !s.chrome.includes(id)).map(id => {
       const C = CHROME[id];
@@ -700,7 +655,7 @@ Story.add("Clinic", {
       if (!can) why.push("too late today");
       const label = `${C.name} <small>${gbp(C.cost)}${C.skill ? `, +${C.amt} ${SKILLS[C.skill].name}` : ""}</small>`;
       return (why.length ? dead(label, why.join(", ")) : doIt(label, s => {
-        s.pic = "clinic"; s.cash -= C.cost; s.chrome.push(id); hurt(s, C.hurt);
+        s.pic = "clinic"; s.cash -= C.cost; s.chrome.push(id); hurt(s, C.hurt, "surgery");
         if (id === "plate") s.maxHealth += C.amt;
         say(s, `<p>Doc Sorrel works with the radio on. You count ceiling tiles until you can't. When you wake up: ${C.blurb}</p><p>The surgery cost ${C.hurt} health.</p>`);
         spend(s);
@@ -710,6 +665,14 @@ Story.add("Clinic", {
       <p>Doc Sorrel is seventy, smokes during surgery, and has never lost a patient she liked.</p>
       ${choices([miss > 0 ? (s.cash >= healCost ? link(`Patch me up <small>(${gbp(healCost)}, back to full)</small>`, "Clinic", s => { s.cash -= healCost; s.health = s.maxHealth; })
                                                 : dead("Patch me up", "need " + gbp(healCost))) : dead("Patch me up", "you're fine")])}
+      ${s.moral >= 40 ? `<p class="meta">She charges you less than most. "You're one of the decent ones," she says, "God help you."</p>` : s.moral <= -60 ? `<p class="meta">She charges you more than most, and tells you why.</p>` : ""}
+      ${s.addict >= 10 ? `<h3>The habit</h3><p>Sorrel looks at your eyes and your hands and doesn't need to ask. Habit: ${Math.round(s.addict)} of 100.</p>
+        ${choices([s.cash >= 400 + s.addict * 20 && can ? doIt(`Three days drying out on her back-room cot <small>(${gbp(400 + s.addict * 20)}, takes the rest of the day)</small>`, s => {
+          s.pic = "clinic"; s.cash -= 400 + Math.round(s.addict * 20); s.addict = Math.max(0, s.addict - 45); s.withdrawal = false;
+          for (const d of DRUGS) take(s, d, have(s, d)); conscience(s, 1);
+          say(s, `<p>Sorrel takes your stash and flushes it while you watch. Three days of sweats, bad soup and worse radio. You come out shaky, and lighter. Habit down to ${Math.round(s.addict)}.</p>`);
+          s.slot = 2; spend(s);
+        }) : dead("Dry out", can ? "need " + gbp(400 + Math.round(s.addict * 20)) : "too late today")])}` : ""}
       <h3>Chrome</h3><p class="meta">Takes the rest of the slot to recover. Up to five pieces.</p>
       ${choices(chrome)}${choices([link("Back to the street", "Street")])}`;
   },
@@ -781,13 +744,13 @@ Story.add("Ev_collector", {
         const r = check(s, "charm", 9 + s.strikes * 2);
         say(s, r.line);
         if (r.ok) say(s, `<p>He thinks about it. "Next week. Double." That's not quite what he says, but it's what he means.</p>`);
-        else { s.strikes++; const h = hurt(s, rnd(15, 25)); say(s, `<p>He doesn't argue. He just stands up. You lose ${h} health and gain a strike. That's ${s.strikes} of 3.</p>`); }
+        else { s.strikes++; const h = hurt(s, rnd(15, 25), "tally"); say(s, `<p>He doesn't argue. He just stands up. You lose ${h} health and gain a strike. That's ${s.strikes} of 3.</p>`); }
       }),
       evDo("Hit him first", s => {
         const r = check(s, "muscle", 11);
         say(s, r.line);
         if (r.ok) { standing(s, "tally", -15); rep(s, 4); s.strikes++; say(s, `<p>He goes down the stairs faster than he came up. The Tallymen will remember this. So will the neighbours, fondly. It still counts as a strike: ${s.strikes} of 3.</p>`); }
-        else { s.strikes++; const h = hurt(s, rnd(25, 40)); say(s, `<p>That was a mistake. You lose ${h} health and gain a strike: ${s.strikes} of 3.</p>`); }
+        else { s.strikes++; const h = hurt(s, rnd(25, 40), "tally"); say(s, `<p>That was a mistake. You lose ${h} health and gain a strike: ${s.strikes} of 3.</p>`); }
       }),
     ]);
   },
@@ -822,7 +785,7 @@ Story.add("Ev_raid", {
       const r = check(s, "cunning", 10);
       say(s, r.line);
       if (r.ok) { heat(s, -10); say(s, `<p>You know these roofs. They don't. By sunrise you're eating a pork bun three wards away.</p>`); }
-      else { const h = hurt(s, rnd(15, 30)); heat(s, 5); say(s, `<p>The gutter gives way. You lose ${h} health.</p>`); }
+      else { const h = hurt(s, rnd(15, 30), "police"); heat(s, 5); say(s, `<p>The gutter gives way. You lose ${h} health.</p>`); }
     }),
   ]),
 });
@@ -841,7 +804,7 @@ Story.add("Ev_betrayal", {
         say(s, r.line);
         s.crew = s.crew.filter(x => x.id !== c.id);
         if (r.ok) { rep(s, 2); say(s, `<p>The bag stays. ${esc(c.name)} goes. Word gets around that you're not easy to rob.</p>`); }
-        else { const h = hurt(s, rnd(10, 20)); s.cash -= Math.min(Math.max(0, s.cash), 300); say(s, `<p>They're better at this than you thought. You lose ${h} health and some cash.</p>`); }
+        else { const h = hurt(s, rnd(10, 20) + (s.moral <= -60 ? 15 : 0), "crew"); s.cash -= Math.min(Math.max(0, s.cash), 300); say(s, `<p>They're better at this than you thought. You lose ${h} health and some cash.</p>`); }
       }),
     ]);
   },
@@ -873,7 +836,7 @@ Story.add("Ev_kid", {
       if (r.ok) say(s, `<p>You catch her by the collar three alleys later. She hands it back with great dignity and tells you your shoes are ugly.</p>`);
       else { const t = Math.min(Math.max(0, s.cash), rnd(20, 60)); s.cash -= t; say(s, `<p>She's gone. So is ${gbp(t)}.</p>`); }
     }),
-    evDo("Let her keep it", s => { const t = Math.min(Math.max(0, s.cash), rnd(20, 60)); s.cash -= t; rep(s, 0.5); say(s, `<p>${gbp(t)}. You were her age once. Somebody let you keep it too.</p>`); }),
+    evDo("Let her keep it", s => { const t = Math.min(Math.max(0, s.cash), rnd(20, 60)); s.cash -= t; rep(s, 0.5); conscience(s, 2); say(s, `<p>${gbp(t)}. You were her age once. Somebody let you keep it too.</p>`); }),
     evDo("Offer her work instead", s => {
       const r = check(s, "charm", 8);
       say(s, r.line);
@@ -886,9 +849,9 @@ Story.add("Ev_kid", {
 Story.add("Ev_flood", {
   img: "sump",
   render: (s) => evPage("High water", `<p>Rain all evening. OkLin's pumps are on their night schedule, which means they're off. The Sump floods to the knee.</p>`, [
-    evDo("Bail out your neighbours", s => { const h = hurt(s, 6); rep(s, 2); standing(s, "choir", 2); say(s, `<p>You spend half the night passing buckets. People notice. It cost ${h} health.</p>`); }),
-    evDo("Save your own things", s => { if (s.home === "bunk") { const h = hurt(s, 4); say(s, `<p>Everything you own fits in one bag. You hold it over your head until dawn. ${h} health.</p>`); } else say(s, `<p>You live above the waterline now. You watch from the window. It feels worse than you expected.</p>`); }),
-    evDo("Sell sandbags at triple price", s => { const t = rnd(60, 160); money(s, t); rep(s, -2); say(s, `<p>You make ${gbp(t)}. Nobody thanks you.</p>`); }),
+    evDo("Bail out your neighbours", s => { const h = hurt(s, 6, "flood"); rep(s, 2); conscience(s, 3); standing(s, "choir", 2); say(s, `<p>You spend half the night passing buckets. People notice. It cost ${h} health.</p>`); }),
+    evDo("Save your own things", s => { if (s.home === "bunk") { const h = hurt(s, 4, "flood"); say(s, `<p>Everything you own fits in one bag. You hold it over your head until dawn. ${h} health.</p>`); } else say(s, `<p>You live above the waterline now. You watch from the window. It feels worse than you expected.</p>`); }),
+    evDo("Sell sandbags at triple price", s => { const t = rnd(60, 160); money(s, t); rep(s, -2); conscience(s, -3); say(s, `<p>You make ${gbp(t)}. Nobody thanks you.</p>`); }),
   ]),
 });
 
@@ -922,8 +885,8 @@ Story.add("Ev_inspector", {
 Story.add("Ev_friend", {
   img: "food",
   render: () => evPage("An old friend", `<p>Tamsin from the old block finds you at a noodle cart. She looks thin. Her kid needs a lung filter, the good kind, and she's £200 short.</p>`, [
-    evDo("Give her the £200", s => { s.cash -= 200; s.flags.friend = "lent"; rep(s, 1); say(s, `<p>She cries a little, which embarrasses you both. She says she'll pay you back. People always say that.</p>`); }),
-    evDo("Say you can't", s => { s.flags.friend = "refused"; say(s, `<p>She nods like she expected it. You buy her noodles. It's not the same.</p>`); }),
+    evDo("Give her the £200", s => { s.cash -= 200; s.flags.friend = "lent"; rep(s, 1); conscience(s, 4); say(s, `<p>She cries a little, which embarrasses you both. She says she'll pay you back. People always say that.</p>`); }),
+    evDo("Say you can't", s => { s.flags.friend = "refused"; conscience(s, -2); say(s, `<p>She nods like she expected it. You buy her noodles. It's not the same.</p>`); }),
   ]),
 });
 
@@ -993,7 +956,7 @@ Story.add("Ev_sick", {
   img: "clinic",
   render: () => evPage("Sump lung", `<p>You wake up coughing grey. Sump lung: mould, damp, cheap filters. Everyone gets it eventually.</p>`, [
     evDo("Pay for real medicine (£90)", s => { s.cash -= 90; say(s, `<p>The pills taste of tin. They work.</p>`); }),
-    evDo("Sweat it out", s => { const h = hurt(s, rnd(10, 18)); say(s, `<p>Three bad days, folded into one bad night. ${h} health.</p>`); }),
+    evDo("Sweat it out", s => { const h = hurt(s, rnd(10, 18), "sickness"); say(s, `<p>Three bad days, folded into one bad night. ${h} health.</p>`); }),
   ]),
 });
 
@@ -1155,8 +1118,8 @@ Story.add("Ev_shakedown", {
       "loitering", they say. There's a fine. There's always a fine, if nobody's got your back.</p>`, [
       evDo(`Pay the fine (${gbp(fee)})`, s => { s.cash -= fee; say(s, `<p>No receipt. "See you next week," one says, and it isn't a joke.</p>`); }),
       evDo("Refuse", s => {
-        const h = hurt(s, rnd(8, 18));
-        standing(s, "police", -3); rep(s, 1);
+        const h = hurt(s, rnd(8, 18), "police");
+        standing(s, "police", -3); rep(s, 1); conscience(s, 1);
         say(s, `<p>They take it out of you instead. ${h} health. Next morning your neighbours nod at you on the stairs.</p>`);
       }),
       evDo("Find out who you'd need to know so this stops", s => {
@@ -1201,7 +1164,7 @@ function finale(title, pic, body, ways, win, failFn) {
         s.out = [];
         const r = check(s, k, dc);
         say(s, r.line);
-        if (r.ok) s.ending = win;
+        if (r.ok) s.ending = typeof win === "function" ? win(s) : win;
         else failFn(s);
       })))}
       ${choices([link("Not yet", "Street", null, { cls: "quiet" })])}`,
@@ -1250,7 +1213,7 @@ Story.add("Finale_police", finale("The badge", "uptown",
   s => `<p>Three precinct captains meet you in the back of a karaoke club, because that's where the force does its real business. They want Harrow
     gone and somebody reasonable in his place. ${s.flags.harrowFile ? "You have his ledger. Every bribe he's ever taken, in his own handwriting." : `You have ${gbp(s.cash)} and they have prices.`}`,
   [["cunning", "Put Harrow's own ledger on his desk", 13], ["charm", "Win the captains over", 13], ["muscle", "Make it a short night", 12]],
-  "police",
+  s => s.moral >= 40 ? "cleansweep" : "police",
   s => { standing(s, "police", -30); addCase(s, 30); say(s, `<p>One of the captains was Harrow's man. By morning your file has new pages, and you have fewer friends.</p>`); }));
 
 Story.add("Finale_owner", {
@@ -1299,17 +1262,20 @@ const ENDINGS = {
 };
 
 Story.add("Ending", {
-  img: s => (ENDINGS[s.ending] || ENDINGS.dead)[1], tags: ["ending"],
+  img: s => s.ending === "dead" && DEATHS[s.deathBy] ? DEATHS[s.deathBy][1] : (ENDINGS[s.ending] || ENDINGS.dead)[1], tags: ["ending"],
   render: (s) => {
-    const [title, , text] = ENDINGS[s.ending] || ENDINGS.dead;
-    const good = !["dead", "vanished", "tallied", "inside"].includes(s.ending);
+    let [title, , text] = ENDINGS[s.ending] || ENDINGS.dead;
+    if (s.ending === "dead" && DEATHS[s.deathBy] && s.deathBy !== "street") { const D = DEATHS[s.deathBy]; title = D[0]; text = () => D[2]; }
+    const good = !["dead", "vanished", "tallied", "inside", "addicted"].includes(s.ending);
     return `<p class="stamp big ${good ? "" : "red"}">${good ? "THE END" : "CLOSED"}</p>
       <h2>${title}</h2><p>${text(s)}</p>
       <div class="tally"><p class="hand">${esc(s.name)}, ${ORIGINS[s.origin] ? ORIGINS[s.origin].name.toLowerCase() : "nobody"}.
       ${s.day} day${s.day === 1 ? "" : "s"}. Earned ${gbp(s.earned)}. Worth ${gbp(netWorth(s))} at the end.
-      ${s.holdings.length} businesses, ${s.crew.length} crew, ${s.chrome.length} pieces of chrome.</p></div>
+      ${s.holdings.length} businesses, ${s.crew.length} crew, ${s.chrome.length} pieces of chrome.
+      ${s.deaths ? `${s.deaths} ${s.deaths === 1 ? "person" : "people"} died on your product.` : ""} ${s.given ? `Gave away ${gbp(s.given)}.` : ""}</p>
+      <p class="hand">${MORAL_CODA[moralKey(s)]}</p></div>
       ${choices([link("Start a new life", "Start", s => { Object.assign(s, clone(INITIAL)); }, { cls: "big" })])}
-      <p class="meta">There are eight ways to the top and at least four ways to the bottom.</p>`;
+      <p class="meta">There are thirteen ways to the top and more than fifteen ways to the bottom. People will remember which one you took.</p>`;
   },
 });
 
