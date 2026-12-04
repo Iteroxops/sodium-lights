@@ -225,6 +225,7 @@ function useDrug(id) {
   if (id === "blackwater") { s.highDay = s.day; heal(s, 10); }
   s.addict = clamp(s.addict + H.add * (s.addict >= 50 ? 0.7 : 1), 0, 100);
   s.usedDay = s.day; s.withdrawal = false;
+  cheer(s, { glint: 10, drift: 18, blackwater: 22 }[id]);
   const od = OD_SELF[s.cut] * (id === "blackwater" ? 1.5 : 1);
   if (Math.random() < od) {
     const h = hurt(s, rnd(35, 60), "overdose");
@@ -397,7 +398,7 @@ Story.add("Street", {
     <section><h3>Yourself</h3>${choices([
       doIt("Go home and sleep it off", restAct),
       s.heat >= 20 ? doIt("Lie low for a while", lieLow, { title: "Heat down, nothing earned" }) : null,
-    ])}</section>
+    ])}${lifeLinks(s)}</section>
     </div>
     ${choices([
       link("Call it a day", "Nightfall", endOfDay, { cls: "quiet" }),

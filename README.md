@@ -25,6 +25,11 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
   kill people. The dead have mothers, and some of them have fathers with guns.
 - **Use**: Glint, Drift and Blackwater all help you, and all of them hook you. Withdrawal hurts.
   Dry out at Doc Sorrel's, or don't.
+- **Get by**: you eat and drink every night from what you've bought, from instant noodles to
+  fresh fish. Sump tap water will make you ill. Bills come due every week, and the power and
+  water get cut off if you don't pay. Your mood sinks unless you treat yourself: a canal walk,
+  pachinko, the pictures, karaoke, a club night, the opera, a TV at home. Go hungry or get
+  miserable and everything gets harder.
 - **Careers**: sign up as a (bent or honest) constable, or join OkLin's Special Projects as a
   field agent, and get paid every night.
 - **Thirteen ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
@@ -58,6 +63,7 @@ js/data.js          numbers and nouns: businesses, chrome, crew names, contracts
 js/game.js          rules: skill checks, the nightly money cycle, events, endings, sidebar
 js/passages.js      the story, one Story.add() per passage
 js/city.js          districts, the tram, morality, cutting, addiction, careers, new endings
+js/life.js          food, drink, weekly bills, mood and ways to unwind
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)

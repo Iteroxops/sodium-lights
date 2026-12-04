@@ -81,6 +81,7 @@ Story.add("Arrival", {
       <li>Your <b>police file</b> grows when you deal. The Civic Police are bent: friends, a gang or a bodyguard keep them off you. Nobody else will.</li>
       <li>Your <b>Bag</b> holds what you carry. <b>Who's Who</b> fills in as you meet people.</li>
       <li>Varn is seven districts. You start in the Sump. Better districts open up as your name grows: they pay more, and they watch you closer. Take the tram.</li>
+      <li>You're a person, so you need to <b>eat, drink and have a life</b>. You eat and drink every night from what you've bought at the corner shop. Bills come due once a week. Your <b>mood</b> sinks unless you do something you enjoy.</li>
       <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
     <p>Above you somebody is frying onions. Below you, the water is a foot higher than it was yesterday.</p>

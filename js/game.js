@@ -58,7 +58,8 @@ function gearBonus(s, k) {
 function skill(s, k) {
   const high = s.highDay === s.day ? 2 : 0;       // Blackwater
   const sick = s.withdrawal ? 1 : 0;              // coming down
-  return Math.max(0, s.skills[k] + chromeBonus(s, k) + gearBonus(s, k) + high - sick);
+  const life = (s.hunger ? 1 : 0) + (s.fun <= 15 ? 1 : 0) - (k === "charm" && s.fun >= 85 ? 1 : 0); // hungry, miserable, or on top of the world
+  return Math.max(0, s.skills[k] + chromeBonus(s, k) + gearBonus(s, k) + high - sick - life);
 }
 
 /* ---------- inventory ---------- */
@@ -161,7 +162,7 @@ function money(s, n) {
   if (n > 0) s.earned += n;
 }
 function hurt(s, n, by) {
-  s.lastHurt = by || "street";
+  if (s.health > 0) s.lastHurt = by || "street";   // blame whatever actually put you down
   // guards soak some of it
   const guards = s.crew.filter(c => c.job === "guard").length;
   n = Math.round(n * (1 - 0.25 * Math.min(guards, 2)));
@@ -441,6 +442,7 @@ function endOfDay(s) {
 
   // careers, habits, consequences (city.js)
   nightlyCity(s, R);
+  nightlyLiving(s, R);
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
@@ -551,6 +553,10 @@ function drawSidebar() {
       <tr><td>Street name</td><td>${repN(s)}</td></tr>
       <tr><td>People say</td><td class="moral-${moralKey(s)}">${moralLabel(s)}</td></tr>
       ${s.addict >= 10 ? `<tr><td>Habit</td><td class="neg">${Math.round(s.addict)}${s.withdrawal ? " · sick" : ""}</td></tr><tr><td colspan="2">${bar(s.addict, 100, "heat")}</td></tr>` : ""}
+      <tr><td>Mood</td><td class="${s.fun <= 15 ? "neg" : ""}">${moodLabel(s)}</td></tr>
+      <tr><td>Food</td><td class="${!larder(s, "food") ? "neg" : ""}">${larder(s, "food")} meal${larder(s, "food") === 1 ? "" : "s"}</td></tr>
+      <tr><td>Drink</td><td class="${!larder(s, "drink") && !["flat", "loft", "penthouse"].includes(s.home) ? "neg" : ""}">${larder(s, "drink")}</td></tr>
+      ${s.arrears ? `<tr><td>Bills</td><td class="neg">${gbp(s.arrears)} owed</td></tr>` : billDue(s) <= 2 && BILLS[s.home] ? `<tr><td>Bills</td><td>${gbp(BILLS[s.home])} in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}</td></tr>` : ""}
       ${s.career ? `<tr><td>Job</td><td>${CAREERS[s.career].name}</td></tr>` : ""}
       ${s.case >= 1 ? `<tr><td>Police file</td><td>${Math.round(s.case)}</td></tr><tr><td colspan="2">${bar(s.case, 100, "case")}</td></tr>` : ""}
       ${drugUnits(s) ? `<tr><td>Stock</td><td>${drugUnits(s)} units</td></tr>` : ""}
@@ -613,6 +619,8 @@ function ledgerDialog() {
     <h4>Who works for you</h4><ul>${crew}</ul>
     <h4>Chrome</h4><p>${chrome}</p>
     <h4>Conscience</h4><p>People call you <b>${moralLabel(s).toLowerCase()}</b> (${Math.round(s.moral)} on a scale from -100 to 100).${s.deaths ? ` <span class="neg">${s.deaths} ${s.deaths === 1 ? "person has" : "people have"} died on drugs you sold.</span>` : ""}${s.given ? ` You've given away ${gbp(s.given)}.` : ""}${s.addict >= 10 ? ` Your habit is at ${Math.round(s.addict)}.` : ""}</p>
+    <h4>Getting by</h4><p>Mood: <b>${moodLabel(s).toLowerCase()}</b> (${Math.round(s.fun)} of 100). Larder: ${larder(s, "food")} meals and ${larder(s, "drink")} drinks.
+      Bills: ${gbp(BILLS[s.home] || 0)} a week, next due in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}.${s.arrears ? ` <span class="neg">${gbp(s.arrears)} overdue: power and water cut off.</span>` : ""}${s.hunger ? ` <span class="neg">Hungry.</span>` : ""}</p>
     <h4>The law</h4><p>Your police file: <b>${Math.round(s.case)}</b> of 100.${protectedBy(s) ? ` On the street, ${protectedBy(s)} keep the uniforms off you.` : " Nobody is protecting you on the street."}${s.busts ? ` Busted ${s.busts} time${s.busts > 1 ? "s" : ""}.` : ""}</p>
     <h4>The way up</h4>
     <ul class="goals">
@@ -640,21 +648,25 @@ function bagDialog() {
   const group = (kind, title) => {
     const rows = ids.filter(id => ITEMS[id].kind === kind).map(id => {
       const I = ITEMS[id];
-      const use = I.kind === "use" && id !== "fakeid" ? ` <button data-use="${id}">Use</button>` : "";
+      const use = I.kind === "use" && id !== "fakeid" ? ` <button data-use="${id}">${id === "book" ? "Read" : "Use"}</button>`
+        : I.kind === "drug" ? ` <button data-use="${id}">Take one</button>` : "";
       const worth = I.kind === "drug" ? ` <small>(street ${gbp(I.street)} each)</small>` : "";
       return `<li><b>${I.name}</b> ×${s.inv[id]}${worth}${use}<br><small>${I.desc}</small></li>`;
     }).join("");
     return rows ? `<h4>${title}</h4><ul class="bag">${rows}</ul>` : "";
   };
   Dialog.open("Your bag", group("drug", "Stock") + group("chem", "Chemicals") + group("use", "Supplies") + group("gear", "Gear") +
+    group("food", "Food (one eaten each night)") + group("drink", "Drink (one each night)") + group("home", "At home") +
     `<p class="meta">${s.holdings.length ? "Your stock is kept at your businesses, so it's not on you when the police stop you. Unless you're out dealing it." : "You don't own anywhere to keep stock, so it's all in your pockets. The police will find it."}</p>`);
 }
 
 function useItem(id) {
   const s = State.v;
   if (!have(s, id)) return;
+  if (ITEMS[id].kind === "drug") return useDrug(id);
   take(s, id, 1);
   let msg = "";
+  if (id === "book") { cheer(s, 12); msg = pick(["A detective, a dead councillor, a twist you saw coming and enjoyed anyway.", "A romance on a riverboat. You read it in one go and don't tell anyone.", "A history of Varn before the flood. There were beaches."]) + " (+12 mood)"; }
   if (id === "medkit") { heal(s, 25); msg = "You staple yourself back together. +25 health."; }
   if (id === "burner") { addCase(s, -6); heat(s, -3); msg = "You make three calls, then drop it off the tram bridge. Your file gets a little thinner."; }
   drawSidebar(); Save.auto();
