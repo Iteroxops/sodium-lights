@@ -266,7 +266,7 @@ wrapRender("SoupKitchen", (s, html) => {
   if (hasPet(s, "cat")) return html;
   const add = `<h3>The kitchen cat</h3><p>A thin grey cat follows Joon around the kitchen, hoping. "Take her," says Joon. "She likes you. She has terrible taste."</p>
     <p><input id="petnm" maxlength="20" autocomplete="off" placeholder="name her (or leave it)" value=""></p>
-    ${choices([["bunk"].includes(s.home) ? dead("Take the cat home", "no pets in a bunkhouse") : link("Take the cat home <small>(free, food £2 a day)</small>", "PetHome", s => { adoptPet(s, "cat"); s.sel = "cat"; })])}`;
+    ${choices([["bunk", "rough"].includes(s.home) ? dead("Take the cat home", "no pets in a bunkhouse") : link("Take the cat home <small>(free, food £2 a day)</small>", "PetHome", s => { adoptPet(s, "cat"); s.sel = "cat"; })])}`;
   return html.replace(/(<ul class="choices"><li><a[^>]*>Back to the street)/, add + "$1");
 });
 Story.add("Kennels", {
@@ -280,9 +280,9 @@ Story.add("Kennels", {
       <p>There's one he won't let anyone else near: big, scarred, gentle with you for no reason. "Three hundred," says Ossie. "Guards you, eats everything."</p>
       <p><input id="petnm" maxlength="20" autocomplete="off" placeholder="name the dog (or leave it)" value=""></p>`}
       ${choices([
-        dog ? null : s.home === "bunk" ? dead("Buy the dog", "no pets in a bunkhouse")
+        dog ? null : ["bunk", "rough"].includes(s.home) ? dead("Buy the dog", "no pets in a bunkhouse")
           : s.cash >= 300 ? link(`Buy the dog <small>(${gbp(300)}, food £4 a day; takes some of the hurt meant for you)</small>`, "PetHome", s => { s.cash -= 300; adoptPet(s, "dog"); s.sel = "dog"; }) : dead("Buy the dog", "need " + gbp(300)),
-        dog ? (!night ? dead(`Put ${esc(dog.name)} in the pit`, "nights only") : dog.hp < 60 ? dead(`Put ${esc(dog.name)} in the pit`, "they need to heal")
+        dog ? (!s.flags.pitCard ? dead(`Put ${esc(dog.name)} in the pit`, "you need a fighter's card from Sal Grue") : !night ? dead(`Put ${esc(dog.name)} in the pit`, "nights only") : dog.hp < 60 ? dead(`Put ${esc(dog.name)} in the pit`, "they need to heal")
           : doIt(`Put ${esc(dog.name)} in the pit <small>(win £80 to £250; it's cruel, and people know)</small>`, s => dogFight(s))) : null,
         link("Back to the street", "Street"),
       ])}`;
@@ -317,7 +317,7 @@ PLACE_LINK.Kennels = "The dock kennels (a dog)";
 const KID_NAMES = ["Ada", "Nico", "June", "Teo", "Mira", "Sol", "Robin", "Kai", "Esme", "Remy"];
 function canHaveKid(s) {
   const p = s.partner;
-  if (!p || ["bunk", "capsule"].includes(s.home)) return false;
+  if (!p || ["rough", "bunk", "capsule"].includes(s.home)) return false;
   if ((s.kids || []).length >= 3) return false;
   if (s.kids.length && s.day - s.kids[s.kids.length - 1].born < 21) return false;
   return s.married || (s.day - (s.partnerSince || s.day) >= 14 && s.rel[p] && s.rel[p].aff >= 90);
@@ -368,8 +368,8 @@ function becomeHeir(s, i) {
   const endTitle = old.ending === "dead" && DEATHS[old.deathBy] && old.deathBy !== "street" ? DEATHS[old.deathBy][0] : title;
   Object.assign(s, clone(INITIAL));
   s.origin = "heir"; s.name = kid.name;
-  Object.assign(s.skills, ORIGINS.heir.skills);
-  for (const k in old.skills) if (old.skills[k] >= 6) s.skills[k] = 3;
+  for (const k in ORIGINS.heir.skills) s.skills[k] = ORIGINS.heir.skills[k] * 10;
+  for (const k in old.skills) s.skills[k] = Math.max(s.skills[k], Math.round(old.skills[k] / 3));
   s.cash = legacyShare(old);
   s.rep = Math.floor(old.rep / 2); s.moral = Math.round(old.moral / 2);
   for (const f in old.fac) s.fac[f].st = Math.round(old.fac[f].st / 3);
@@ -481,7 +481,7 @@ function bizReview(s) {
   h.regulars = clamp((h.regulars || 0) + (n >= 4 ? 3 : n <= 2 ? -3 : 0), 0, regularsCap(h));
   const words = { 1: "Avoid. We found something in the corner that was either a rat or a very small dog.", 2: "Cheap, and you can tell.",
     3: "Perfectly fine. Nobody died.", 4: "A real find. Go before everyone else does.", 5: "The best in Varn. We'd go every night if we could afford it." }[n];
-  return [`OUR CRITIC VISITS: ${bizName(h).toUpperCase()}`, `${n} star${n > 1 ? "s" : ""}. ${words}${s.paper && n >= 4 ? " (The critic's editor works for the owner. Make of that what you will.)" : ""}`];
+  return [`OUR CRITIC VISITS: ${bizName(h).toUpperCase()}`, `Rated ${n * 20} out of 100. ${words}${s.paper && n >= 4 ? " (The critic's editor works for the owner. Make of that what you will.)" : ""}`];
 }
 Story.add("BizStyle", {
   img: "market",
@@ -497,7 +497,7 @@ Story.add("BizStyle", {
     });
     return `<h2>${bizName(h)}</h2>
       <p>${h.name ? `Your ${H.name.toLowerCase()}.` : `Right now it's just "the ${H.name.toLowerCase()}". Give it a name people can remember.`}
-      ${stars(h)} star${stars(h) > 1 ? "s" : ""} by the Courier's reckoning. ${h.regulars || 0} regulars, room for ${regularsCap(h)}. Each regular adds 1% to takings.</p>
+      Rated ${stars(h) * 20}/100 by the Courier's reckoning. ${h.regulars || 0} regulars, room for ${regularsCap(h)}. Each regular adds 1% to takings.</p>
       <p><input id="biznm" maxlength="28" autocomplete="off" placeholder="a name for the sign" value="${h.name ? esc(h.name) : ""}"></p>
       ${choices([link("Call it that", "BizStyle", s => { const v = (document.getElementById("biznm").value || "").trim(); const x = s.holdings.find(x => x.id === h.id); if (v) x.name = v; })])}
       <h3>Make it a place people want to be</h3>${choices(dec)}

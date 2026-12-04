@@ -41,7 +41,7 @@ const REGIONS = {
       "Lantern Street wakes up. Hawkers, touts, karaoke through every second door.",
       "Lantern Street at night: money, noise, and Sergeant Kipp's beat. Watch your pockets and his."],
     jobs: ["mark", "door", "cards", "deal"], places: ["Bar"],
-    access: s => (repN(s) >= 20 || s.cash >= 2000 || s.origin === "idol") ? null : "street name 20, or £2,000 in your pocket for the doormen",
+    access: s => (repN(s) >= 20 || s.cash >= 2000 || s.origin === "idol" || (s.pastKnown && s.past === "idol")) ? null : "street name 20, or £2,000 in your pocket for the doormen",
   },
   oldcity: {
     name: "The Old City", pics: ["walled", "crowd", "crowd"], pay: 1, police: 0.6, price: 0.9, fare: 2,
@@ -49,7 +49,7 @@ const REGIONS = {
       "Candles in the windows of the Old City. The Choir meets somewhere in here. You'd never find it alone.",
       "Night in the Old City. Somebody is singing, very quietly, about water."],
     jobs: ["scav", "school", "pirate", "deal"], places: ["ChoirHall", "Train"],
-    access: s => (s.fac.choir.rank >= 1 || s.skills.cunning >= 5 || s.origin === "choir") ? null : "the Choir has to let you in, or Cunning 5 to find the way",
+    access: s => (s.fac.choir.rank >= 1 || s.skills.cunning >= 50 || s.origin === "choir" || (s.pastKnown && s.past === "choir")) ? null : "the Choir has to let you in, or Cunning 50 to find the way",
   },
   uptown: {
     name: "Uptown", pics: ["uptown", "uptown", "uptown"], pay: 2, police: 1.6, price: 1.5, fare: 4,
@@ -68,7 +68,7 @@ const REGIONS = {
     access: s => (repN(s) >= 50 || s.fac.corp.rank >= 2 || netWorth(s) >= 150000 || s.career === "agent") ? null : "street name 50, associate at OkLin, or £150k to your name",
   },
 };
-const HOME_REGION = { bunk: "sump", capsule: "kettle", flat: "kettle", loft: "lantern", penthouse: "glassline" };
+const HOME_REGION = { rough: "sump", bunk: "sump", capsule: "kettle", flat: "kettle", loft: "lantern", penthouse: "glassline" };
 function homeRegion(s) { return HOME_REGION[s.home] || "sump"; }
 function regionPay(s) { return (REGIONS[s.loc] || REGIONS.sump).pay; }
 

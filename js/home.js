@@ -30,7 +30,8 @@ function readManual(id) {
     const out = []; const saveOut = s.out; s.out = out;
     train(s, I.teach, 2); s.out = saveOut;
     cheer(s, 2);
-    msg = `You read chapter ${s.pages[id]} of ${I.name}. (+2 toward ${SKILLS[I.teach].name})` + (out.length ? ` Your ${SKILLS[I.teach].name} goes up to ${s.skills[I.teach]}.` : "");
+    const before = s.skills[I.teach];
+    msg = `You read chapter ${s.pages[id]} of ${I.name}.` + (out.length ? ` ${SKILLS[I.teach].name} now ${Math.round(s.skills[I.teach])}/100.` : "");
     if (s.pages[id] >= 5) { take(s, id, 1); s.pages[id] = 0; msg += " That's the last chapter. You pass the book on."; }
   }
   drawSidebar(); Save.auto(); bagDialog();
@@ -54,8 +55,8 @@ function practice(s, k, n, R) {
   const saveOut = s.out; s.out = [];
   train(s, k, n);
   s.out = saveOut;
-  if (s.skills[k] > before) {
-    const line = `Your ${SKILLS[k].name} goes up to ${s.skills[k]}.`;
+  if (Math.round(s.skills[k]) > Math.round(before)) {
+    const line = `${SKILLS[k].name} +${Math.round(s.skills[k]) - Math.round(before)} (now ${Math.round(s.skills[k])}/100).`;
     if (R) R.push(["line", line]); else say(s, `<p class="up">${line}</p>`);
   }
 }
@@ -78,7 +79,7 @@ function learnFrom(s, id) {
   s.pic = FOLKS[id].pic;
   const n = s.partner === id ? 5 : 4;
   warm(s, id, 2); cheer(s, 4);
-  say(s, `<p>${TEACH_TEXT[id]}</p><p class="meta">+${n} toward ${SKILLS[k].name}.</p>`);
+  say(s, `<p>${TEACH_TEXT[id]}</p><p class="meta">About +${Math.max(1, Math.round(gainFor(s, k, n)))} ${SKILLS[k].name}.</p>`);
   practice(s, k, n);
   spend(s);
 }
@@ -86,7 +87,7 @@ function learnFrom(s, id) {
 /* ============================================================
  * Home and furniture
  * ============================================================ */
-const SPACE = { bunk: 1, capsule: 2, flat: 4, loft: 7, penthouse: 10 };
+const SPACE = { rough: 0, bunk: 1, capsule: 2, flat: 4, loft: 7, penthouse: 10 };
 const FURN = {
   bed: { name: "A proper mattress", cost: 120, space: 1, desc: "Sleep heals 10 more." },
   kitchen: { name: "A two-ring stove", cost: 180, space: 1, desc: "Cook a proper meal once a day from rice or fresh food: more health and a better mood." },
@@ -116,7 +117,7 @@ function cookMeal(s) {
 function homeStudy(s, k, how) {
   s.pic = "housing";
   cheer(s, -1);
-  say(s, `<p>${how}</p><p class="meta">+2 toward ${SKILLS[k].name}.</p>`);
+  say(s, `<p>${how}</p><p class="meta">About +${Math.max(1, Math.round(gainFor(s, k, 2)))} ${SKILLS[k].name}.</p>`);
   practice(s, k, 2);
   spend(s);
 }
@@ -186,7 +187,7 @@ function host(s) {
 }
 
 Story.add("Home", {
-  img: s => s.home === "bunk" ? "sump" : "housing",
+  img: s => ["bunk", "rough"].includes(s.home) ? "sump" : "housing",
   render: (s) => {
     const act = furnActive(s);
     const stored = s.furn.filter(id => !act.includes(id));
@@ -229,7 +230,7 @@ Story.add("Home", {
       return link(`${X.name} <small>(${gbp(X.cost)})</small>`, "Home", s => { s.cash -= X.cost; s.furn.push(id); }) + ` <span class="aside">${X.desc}</span>`;
     });
     return `<h2>Home: ${HOMES[s.home].name}</h2>
-      <p>${{ bunk: "A shelf in a room of shelves. Your things fit in one bag under the pillow.", capsule: "A plastic pod with a door that locks. You can almost sit up.",
+      <p>${{ rough: "A doorway behind the noodle bar. Cardboard, a blanket that used to be a curtain, and a view of everyone's feet.", bunk: "A shelf in a room of shelves. Your things fit in one bag under the pillow.", capsule: "A plastic pod with a door that locks. You can almost sit up.",
         flat: "One room, a window, a sink. Yours.", loft: "Brick walls, big windows, the smell of the market drifting up.",
         penthouse: "Glass on three sides. Varn spread out below you like something you own. Some of it, you do." }[s.home]}
       ${act.length ? `In here: ${act.map(id => FURN[id].name.toLowerCase()).join(", ")}.` : ""}
@@ -272,7 +273,7 @@ function crewExtras(s, c) {
   const trainCost = 60 * c.lvl;
   return [
     c.talked === s.day ? dead("Have a word", "you already did today") : link("Have a word", "CrewTalk", s => crewTalk(s, c.id)),
-    c.lvl >= 9 ? null : s.cash >= trainCost ? link(`Pay for training <small>(${gbp(trainCost)}, ${SKILLS[c.skill].name} ${c.lvl + 1}, wage rises)</small>`, "Crew", s => {
+    c.lvl >= 9 ? null : s.cash >= trainCost ? link(`Pay for training <small>(${gbp(trainCost)}, ${SKILLS[c.skill].name} ${(c.lvl + 1) * 10}, wage rises)</small>`, "Crew", s => {
       const x = s.crew.find(y => y.id === c.id); s.cash -= trainCost; x.lvl++; x.wage = Math.max(x.wage, 12 + x.lvl * x.lvl * 3); x.loyalty = clamp(x.loyalty + 5, 0, 100); }) : dead("Pay for training", "need " + gbp(trainCost)),
     s.cash >= c.wage * 3 ? link(`Give them a bonus <small>(${gbp(c.wage * 3)})</small>`, "Crew", s => { const x = s.crew.find(y => y.id === c.id); s.cash -= c.wage * 3; x.loyalty = clamp(x.loyalty + 15, 0, 100); }) : null,
   ];
@@ -285,7 +286,7 @@ function staffExtras(s, h, x) {
   return [
     x.talked === s.day ? null : link("Check in with them", "Hiring", upd((xx, s) => { xx.talked = s.day; xx.morale = clamp(morale(xx) + 6, 0, 100); })),
     link(`Give a raise <small>(+${gbp(Math.ceil(x.wage * 0.15))}/day)</small>`, "Hiring", upd(xx => { xx.wage = Math.ceil(xx.wage * 1.15); xx.morale = clamp(morale(xx) + 20, 0, 100); })),
-    x.lvl >= 8 ? null : s.cash >= course ? link(`Send on a course <small>(${gbp(course)}, skill ${x.lvl + 1})</small>`, "Hiring", upd((xx, s) => { s.cash -= course; xx.lvl++; xx.wage = Math.ceil(xx.wage * 1.1); xx.morale = clamp(morale(xx) + 5, 0, 100); })) : null,
+    x.lvl >= 8 ? null : s.cash >= course ? link(`Send on a course <small>(${gbp(course)}, skill ${(x.lvl + 1) * 10})</small>`, "Hiring", upd((xx, s) => { s.cash -= course; xx.lvl++; xx.wage = Math.ceil(xx.wage * 1.1); xx.morale = clamp(morale(xx) + 5, 0, 100); })) : null,
   ];
 }
 const moraleWord = m => m >= 80 ? "loves working here" : m >= 50 ? "content" : m >= 25 ? "fed up" : "about to quit";

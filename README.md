@@ -1,7 +1,19 @@
 # Sodium Lights
 
-A text-based management game in the style of a Twine / SugarCube story. You start in a
-bunk in the flooded bottom of Varn, a city run by one company, and climb any way you like.
+A text-based management game in the style of a Twine / SugarCube story. You wake up under a
+tram bridge in the flooded bottom of Varn, a city run by one company, with no memory, twelve
+pounds and nowhere to sleep. Then you climb any way you like.
+
+- **Start with nothing**: one opening, four first instincts. Sleep rough until someone points you
+  to a landlord who'll take you. Who you were comes back in dreams, faster in the right district,
+  and brings its skills, friends and debts with it.
+- **Licences**: no business without one. The licensing office has three (street trader,
+  shopkeeper, venue), each a short questline of fees, favours and dirty work. Or buy forged
+  paper from Quill on pier six and hope nobody looks closely. The pit needs a fighter's card.
+- **Every visible number runs 0 to 100**: skills, health, mood, heat, street name, conscience,
+  police file, habit, standing, closeness, loyalty, morale. Skill checks show your chance.
+- **Difficulty sliders** in Settings (checks, income, takings, prices, learning, police, heat),
+  set harder by default, with a Classic preset, plus a stat editor for testing.
 
 - **Earn** with street work, scams, hacking or pit fights.
 - **Own** noodle carts, pawn counters, clinics, clubs, data dens, tenement blocks, a tower floor.
@@ -48,7 +60,7 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
   shop, and weekly memberships (a boxing gym, the library, chess, drama) that train you nightly.
 - **Your crew and staff are people**: have a word, pay for training, give bonuses and raises,
   send staff on courses. Staff have morale and quit if you ignore them.
-- **Perks**: every skill unlocks a perk at 5 and another at 10. Take less damage, dodge the
+- **Perks**: every skill unlocks a perk at 50 and another at 100. Take less damage, dodge the
   police, win people over faster, cook cleaner, talk your way out of any stop.
 - **A phone**: friends invite you out, your partner texts, crew complain about money, and
   Sergeant Kipp tips you off before a raid if you've kept him sweet.
@@ -111,6 +123,8 @@ js/people.js        real jobs, friends and dating, business staff and hiring
 js/home.js          your home, partner, crew and staff interactions, training, milestones
 js/world.js         perks, the phone, districts, weather, the Courier, the rival, charts
 js/family.js        friends' stories, pets, children and legacy, vehicles, business identity
+js/start.js         the amnesia start, sleeping rough, landlords, licences, the pit card
+js/tuning.js        difficulty sliders, the stat editor, 0-100 labels, old-save migration
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)

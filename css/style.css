@@ -53,6 +53,8 @@ body {
 .bar.hp i { background: var(--paper); }
 .bar.heat i { background: var(--red); }
 .bar.case i { background: var(--teal); }
+.bar.rep i { background: var(--gold); }
+.bar.mood i { background: var(--sodium); }
 
 #ui-bar nav { display: grid; gap: .35rem; margin-top: 1rem; }
 #ui-bar nav .hist { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
@@ -262,3 +264,6 @@ input {
 .courier .masthead { font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-align: center; margin: 0; border-bottom: 3px double currentColor; }
 .courier h4 { margin: .8rem 0 .2rem; letter-spacing: .04em; }
 .courier p { margin: .1rem 0; }
+.tune-list li.tune { display: block; }
+.tune input[type=range] { width: 100%; accent-color: var(--sodium); }
+.stat-edit input { width: 7rem; font: inherit; }

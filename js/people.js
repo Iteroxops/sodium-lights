@@ -26,44 +26,44 @@ const WORK = {
     text: ["Eight hours of steam, chilli oil and a chef who shouts in three languages. You go home smelling of broth.",
       "The lunch rush hits like a wave. You don't sit down once. The broth is perfect. Nobody notices."] },
   orderly: { name: "Orderly at Doc Sorrel's clinic", where: "sump", pay: 45, skill: "tech", pic: "clinic",
-    titles: ["Orderly", "Nurse's aide", "Theatre assistant"], req: s => s.skills.tech >= 2 ? null : "Tech 2",
+    titles: ["Orderly", "Nurse's aide", "Theatre assistant"], req: s => s.skills.tech >= 20 ? null : "Tech 20",
     text: ["Mopping blood, holding hands, fetching cigarettes for Sorrel between operations.",
       "A kid comes in with a fishhook through his thumb. You hold him still. He calls you brave, which is backwards."],
     perk: s => { heal(s, 5); return "Sorrel looks you over at the end of the shift. (+5 health)"; } },
   docker: { name: "Docker at the container port", where: "docks", pay: 70, skill: "muscle", pic: "docks",
-    titles: ["Lumper", "Crane hand", "Gang boss"], req: s => s.skills.muscle >= 3 ? null : "Muscle 3",
+    titles: ["Lumper", "Crane hand", "Gang boss"], req: s => s.skills.muscle >= 30 ? null : "Muscle 30",
     text: ["Twelve hours of crates. The foreman pays cash and doesn't learn names.",
       "A container from upriver is full of oranges. Everyone goes home with their pockets full."] },
   tram: { name: "Tram driver for the city lines", where: "kettle", pay: 75, skill: "cunning", pic: "train",
-    titles: ["Conductor", "Driver", "Line supervisor"], req: s => s.skills.cunning < 3 ? "Cunning 3" : s.case > 40 ? "a police file of 40 or less" : null,
+    titles: ["Conductor", "Driver", "Line supervisor"], req: s => s.skills.cunning < 30 ? "Cunning 30" : s.case > 40 ? "a police file of 40 or less" : null,
     text: ["The Number 9, Sump to Glassline and back, nine times. You watch the city go up and come down.",
       "A woman gives birth at the back of your tram. You don't stop. The passengers applaud at Uptown."],
     perk: () => "You ride the trams for free now." },
   bouncer: { name: "Doorman at the Paper Moon", where: "lantern", pay: 85, skill: "muscle", pic: "club", night: true,
-    titles: ["Doorman", "Head of the door", "Security chief"], req: s => s.skills.muscle >= 4 ? null : "Muscle 4",
+    titles: ["Doorman", "Head of the door", "Security chief"], req: s => s.skills.muscle >= 40 ? null : "Muscle 40",
     text: ["You stand in the cold for six hours deciding who gets in. Most of Varn wants to. Most of Varn doesn't.",
       "A Glassline boy offers you a hundred to skip the queue. You take it and still make him queue."] },
   teacher: { name: "Teacher at the Old City school", where: "oldcity", pay: 55, skill: "charm", pic: "crowd",
-    titles: ["Classroom assistant", "Teacher", "Head teacher"], req: s => s.skills.charm < 3 ? "Charm 3" : s.moral < 0 ? "the parents have to trust you (morality above zero)" : null,
+    titles: ["Classroom assistant", "Teacher", "Head teacher"], req: s => s.skills.charm < 30 ? "Charm 30" : s.moral < 0 ? "the parents have to trust you (conscience above 50)" : null,
     text: ["Thirty kids, one map of a country that doesn't exist any more, and a lesson on fractions using noodles.",
       "A girl in the back row solves the problem before you finish writing it. You give her the chalk."],
     perk: s => { conscience(s, 0.5); standing(s, "choir", 0.5); return ""; } },
   croupier: { name: "Croupier at the Lucky Carp casino", where: "lantern", pay: 100, skill: "cunning", pic: "club", night: true,
-    titles: ["Dealer", "Pit boss", "Floor manager"], req: s => s.skills.cunning >= 4 ? null : "Cunning 4",
+    titles: ["Dealer", "Pit boss", "Floor manager"], req: s => s.skills.cunning >= 40 ? null : "Cunning 40",
     text: ["Cards, chips, and the faces of people losing money they don't have. The house always wins. You're the house.",
       "A councillor loses his car on a single hand. He tips you anyway."] },
   reporter: { name: "Stringer for the Varn Courier", where: "kettle", pay: 50, skill: "cunning", pic: "street",
-    titles: ["Stringer", "Reporter", "Editor"], req: s => s.skills.cunning >= 3 ? null : "Cunning 3",
+    titles: ["Stringer", "Reporter", "Editor"], req: s => s.skills.cunning >= 30 ? null : "Cunning 30",
     text: ["A fire in a capsule block, a council meeting, a cat stuck on a crane. You file three stories and one gets printed.",
       "You follow an OkLin van all afternoon. Your editor spikes the story. He says it's not worth the lawsuit."],
     perk: s => { if (Math.random() < 0.15) { addCase(s, -4); return "You bury a story about the police in exchange for a favour. Your file gets thinner."; } return ""; } },
   clerk: { name: "Clerk at the City Assembly", where: "uptown", pay: 120, skill: "charm", pic: "uptown",
-    titles: ["Junior clerk", "Clerk", "Chief clerk"], req: s => s.skills.charm < 4 ? "Charm 4" : s.case > 25 ? "a police file of 25 or less" : repN(s) < 15 ? "street name 15" : null,
+    titles: ["Junior clerk", "Clerk", "Chief clerk"], req: s => s.skills.charm < 40 ? "Charm 40" : s.case > 25 ? "a police file of 25 or less" : repN(s) < 15 ? "street name 15" : null,
     text: ["Minutes, motions, a vote on pump maintenance that gets postponed for the ninth time.",
       "You type up a law that will make somebody very rich. You know exactly who."],
     perk: s => { standing(s, "assembly", 0.5); return ""; } },
   engineer: { name: "Engineer at OkLin", where: "glassline", pay: 220, skill: "tech", pic: "servers",
-    titles: ["Junior engineer", "Engineer", "Principal engineer"], req: s => s.skills.tech < 6 ? "Tech 6" : s.case > 20 ? "a police file of 20 or less" : null,
+    titles: ["Junior engineer", "Engineer", "Principal engineer"], req: s => s.skills.tech < 60 ? "Tech 60" : s.case > 20 ? "a police file of 20 or less" : null,
     text: ["You fix a bug in the pump scheduler that floods the Sump every Thursday. Your manager reverts it. 'Cost savings.'",
       "A meeting about a meeting. A free lunch. A view of the Sump from forty floors up."],
     perk: s => { standing(s, "corp", 0.5); return ""; } },
@@ -267,7 +267,7 @@ function peopleLinks(s) {
     }
     if (r.dating) {
       DATES.forEach((D, i) => out.push(s.cash >= D.cost ? doIt(`Date: ${D.label.toLowerCase()} <small>(${gbp(D.cost)})</small>`, s => goOnDate(s, id, i)) : dead(`Date: ${D.label.toLowerCase()}`, "need " + gbp(D.cost))));
-      if (s.partner !== id && r.aff >= 85) out.push(["bunk", "capsule"].includes(s.home)
+      if (s.partner !== id && r.aff >= 85) out.push(["rough", "bunk", "capsule"].includes(s.home)
         ? dead(`Ask ${F.name} to move in`, "you need a flat or better")
         : link(`Ask ${F.name} to move in with you`, "MovedIn", s => { s.partner = id; s.partnerSince = s.day; warm(s, id, 5); }, { cls: "gold" }));
       out.push(link(`End it with ${F.name}`, "Street", s => { const x = s.rel[id]; x.dating = false; x.aff = Math.min(x.aff, 30); if (s.partner === id) s.partner = null; cheer(s, -15); }, { cls: "quiet" }));
@@ -386,20 +386,20 @@ Story.add("Hiring", {
     const staff = h.staff || [];
     const crewMgr = s.crew.find(c => c.job === "h" + h.id);
     const upd = fn => s => { const x = s.holdings.find(y => y.id === h.id); fn(x, s); };
-    const staffRows = staff.map(x => `<li><b>${esc(x.name)}</b>${h.mgr === x.id ? ' <span class="stamp">manager</span>' : ""} <small>${role}, ${sk} ${x.lvl}, ${gbp(x.wage)} a day. ${x.trait} ${cap(moraleWord(morale(x)))}.</small><br>
+    const staffRows = staff.map(x => `<li><b>${esc(x.name)}</b>${h.mgr === x.id ? ' <span class="stamp">manager</span>' : ""} <small>${role}, ${sk} ${x.lvl * 10}, ${gbp(x.wage)} a day. ${x.trait} ${cap(moraleWord(morale(x)))} (morale ${Math.round(morale(x))}/100).</small><br>
       ${choices([...staffExtras(s, h, x),
         h.mgr === x.id ? link("Stop them managing", "Hiring", upd(y => { y.mgr = null; }))
           : (!crewMgr ? link("Make them manager", "Hiring", upd(y => { y.mgr = x.id; })) : null),
         link("Let them go", "Hiring", upd(y => { y.staff = y.staff.filter(z => z.id !== x.id); if (y.mgr === x.id) y.mgr = null; }), { cls: "quiet" }),
       ])}</li>`).join("");
     const full = staff.length >= staffSlots(h);
-    const appRows = (h.apps || []).map(a => `<li><b>${esc(a.name)}</b> <small>${sk} ${a.lvl}, wants ${gbp(a.wage)} a day. ${a.trait}</small>
+    const appRows = (h.apps || []).map(a => `<li><b>${esc(a.name)}</b> <small>${sk} ${a.lvl * 10}, wants ${gbp(a.wage)} a day. ${a.trait}</small>
       ${full ? dead("Hire", "no room, expand first") : link("Hire", "Hiring", upd(y => { y.staff = (y.staff || []).concat([a]); y.apps = y.apps.filter(z => z.id !== a.id); }))}</li>`).join("");
     const est = Math.round(holdingTake(s, h));
     return `<h2>${H.name}: staff</h2>
       <p>${H.blurb}</p>
       <p class="meta">Staff raise the takings; better staff raise them more, and good managers more still. Room for ${staffSlots(h)} staff at this size.
-      ${H.need ? `To run it at all, you or your manager need ${sk} ${H.need[1]}.` : ""} Wages come out every night.
+      ${H.need ? `To run it at all, you or your manager need ${sk} ${H.need[1] * 10}.` : ""} Wages come out every night.
       Right now it clears about ${gbp(est - Math.round(H.base * 0.15 * h.level) - staffWages(h))} a day after costs.</p>
       <h3>Who works here</h3>
       <p>Manager: ${crewMgr ? `${esc(crewMgr.name)}, from your crew` : h.mgr ? esc(staff.find(x => x.id === h.mgr).name) : "nobody. Without a manager it runs at 60% unless you work it yourself."}</p>
@@ -408,7 +408,7 @@ Story.add("Hiring", {
       ${appRows ? `<ul class="choices">${appRows}</ul>` : "<p>Nobody's applied. Put an ad out.</p>"}
       ${choices([
         s.cash >= 20 ? link(`Put an ad in the Courier for new applicants <small>(${gbp(20)})</small>`, "Hiring", s => { s.cash -= 20; freshApplicants(s, s.holdings.find(y => y.id === h.id)); }) : dead("Put an ad in the Courier", "need £20"),
-        canRunYourself(s, h) ? doIt("Run it yourself today", s => workOwn(s, h)) : dead("Run it yourself today", H.need ? `you need ${sk} ${H.need[1]}` : "too late today"),
+        canRunYourself(s, h) ? doIt("Run it yourself today", s => workOwn(s, h)) : dead("Run it yourself today", H.need ? `you need ${sk} ${H.need[1] * 10}` : "too late today"),
         link("Back to your businesses", "Holdings"),
       ])}`;
   },

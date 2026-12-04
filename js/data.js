@@ -14,7 +14,8 @@ const SLOTS = ["Morning", "Evening", "Night"];
 
 /* ---------- where you sleep ---------- */
 const HOMES = {
-  bunk:      { name: "a bunk in the Sump",        rent: 0,    rest: 12, daily: -3, rep: 0,  req: 0 },
+  rough:     { name: "a doorway in the Sump",     rent: 0,    rest: 5,  daily: -3, rep: 0,  req: 0 },
+  bunk:      { name: "a bunk in the Sump",        rent: 6,    rest: 12, daily: -3, rep: 0,  req: 0 },
   capsule:   { name: "a capsule on Kettle Row",   rent: 15,   rest: 22, daily: 0,  rep: 0,  req: 0 },
   flat:      { name: "a one-room flat",           rent: 60,   rest: 30, daily: 1,  rep: 1,  req: 10 },
   loft:      { name: "a loft above the market",   rent: 280,  rest: 40, daily: 2,  rep: 2,  req: 30 },
@@ -78,8 +79,8 @@ const CHROME = {
   vox:    { name: "Vox tuner",         cost: 1800, skill: "charm",   amt: 1, hurt: 10, blurb: "Your voice lands half a tone warmer. Nobody can say why they trust you." },
   myomer: { name: "Myomer weave",      cost: 2100, skill: "muscle",  amt: 1, hurt: 18, blurb: "Your forearms hum when you clench them." },
   lace:   { name: "Nerve lace",        cost: 2600, skill: "tech",    amt: 1, hurt: 15, blurb: "You stop typing. You start thinking at things." },
-  plate:  { name: "Subdermal plating", cost: 3200, skill: null,      amt: 30, hurt: 20, blurb: "Max health +30. You clank a little going through doors." },
-  ice:    { name: "Black ICE stack",   cost: 9500, skill: "tech",    amt: 2, hurt: 25, blurb: "Military surplus. It whispers at night. Needs Tech 5 to survive the install.", req: ["tech", 5] },
+  plate:  { name: "Subdermal plating", cost: 3200, skill: null,      amt: 25, hurt: 20, blurb: "You take a quarter less damage. You clank a little going through doors." },
+  ice:    { name: "Black ICE stack",   cost: 9500, skill: "tech",    amt: 2, hurt: 25, blurb: "Military surplus. It whispers at night. Needs Tech 50 to survive the install.", req: ["tech", 5] },
   jaw:    { name: "Grin of knives",    cost: 7000, skill: "muscle",  amt: 2, hurt: 25, blurb: "Ceramic teeth on a spring. Bad for dinner parties.", req: ["muscle", 5] },
 };
 
@@ -129,7 +130,7 @@ const FACTIONS = {
     contact: "Sergeant Kipp, who takes cash, card or favours",
   },
 };
-const RANK_AT = [0, 15, 40, 75, 120]; // standing needed for each rank
+const RANK_AT = [0, 12, 33, 62, 100]; // standing (0-100) needed for each rank
 
 /* ---------- faction contracts ---------- */
 /* tier = minimum rank to be offered it. approaches = ways in; any skill

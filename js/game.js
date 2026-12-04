@@ -9,9 +9,9 @@ const INITIAL = {
   day: 1, slot: 0,
   cash: 0, debt: 0, strikes: 0, earned: 0,
   heat: 0, rep: 0, health: 80, maxHealth: 100,
-  skills: { tech: 1, muscle: 1, charm: 1, cunning: 1 },
+  skills: { tech: 10, muscle: 10, charm: 10, cunning: 10 },   // 0-100 points
   xp: { tech: 0, muscle: 0, charm: 0, cunning: 0 },
-  home: "bunk",
+  home: "rough",
   holdings: [], crew: [], recruits: [], chrome: [],
   fac: { corp: { st: 0, rank: 0 }, tally: { st: 0, rank: 0 }, choir: { st: 0, rank: 0 }, assembly: { st: 0, rank: 0 }, police: { st: 0, rank: 0 } },
   inv: {}, case: 0, busts: 0, stop: false, dealing: false,
@@ -59,7 +59,17 @@ function skill(s, k) {
   const high = s.highDay === s.day ? 2 : 0;       // Blackwater
   const sick = s.withdrawal ? 1 : 0;              // coming down
   const life = (s.hunger ? 1 : 0) + (s.fun <= 15 ? 1 : 0) - (k === "charm" && s.fun >= 85 ? 1 : 0); // hungry, miserable, or on top of the world
-  return Math.max(0, s.skills[k] + chromeBonus(s, k) + gearBonus(s, k) + high - sick - life);
+  // s.skills is 0-100 points; rules work in tenths (a "level"), so 54 points = 5.4
+  return Math.max(0, s.skills[k] / 10 + chromeBonus(s, k) + gearBonus(s, k) + high - sick - life);
+}
+/* What the player sees: any skill value on the 0-100 scale. */
+const P100 = v => Math.round(v * 10);
+/* Chance (0-100) of passing a check: skill + 2d6 + bonus against dc, with the tuning applied. */
+function odds(s, k, dc, bonus) {
+  const need = dc + (typeof TUNING !== "undefined" ? TUNING.dc : 0) - skill(s, k) - (bonus || 0);
+  let hits = 0;
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b >= need) hits++;
+  return Math.round(hits / 36 * 100);
 }
 
 /* ---------- inventory ---------- */
@@ -140,21 +150,26 @@ function frontSales(s, h) {
 function check(s, k, dc, bonus) {
   bonus = bonus || 0;
   const a = d6(), b = d6();
+  const chance = odds(s, k, dc, bonus);
+  dc += typeof TUNING !== "undefined" ? TUNING.dc : 0;
   const total = skill(s, k) + a + b + bonus;
   const ok = total >= dc;
-  const line = `<span class="roll ${ok ? "ok" : "bad"}">${SKILLS[k].name} ${skill(s, k)}${bonus ? " +" + bonus : ""} + [${a}][${b}] = ${total} vs ${dc}: ${ok ? "made it" : "missed"}</span>`;
+  const line = `<span class="roll ${ok ? "ok" : "bad"}">${SKILLS[k].name} ${P100(skill(s, k))}${bonus ? " +" + P100(bonus) : ""}, dice [${a}][${b}], ${chance}% chance: ${ok ? "made it" : "missed"}</span>`;
   return { ok, total, margin: total - dc, line };
 }
 
+/* Practice adds points. The better you are, the slower it comes. */
+function gainFor(s, k, n) {
+  const lvl = Math.max(1, s.skills[k] / 10);
+  return n * 10 / (3 * lvl) * (typeof TUNING !== "undefined" ? TUNING.learn : 1);
+}
 function train(s, k, n) {
-  if (s.skills[k] >= 10) return;
-  s.xp[k] += n;
-  const need = s.skills[k] * 3;
-  if (s.xp[k] >= need) {
-    s.xp[k] -= need;
-    s.skills[k]++;
-    say(s, `<p class="up">Your ${SKILLS[k].name} goes up to ${s.skills[k]}.</p>`);
-  }
+  if (s.skills[k] >= 100) return 0;
+  const before = s.skills[k];
+  s.skills[k] = Math.min(100, Math.round((before + gainFor(s, k, n)) * 10) / 10);
+  const shown = Math.round(s.skills[k]) - Math.round(before);
+  if (shown > 0) say(s, `<p class="up">${SKILLS[k].name} +${shown} (now ${Math.round(s.skills[k])}/100).</p>`);
+  return s.skills[k] - before;
 }
 
 /* ---------- stats ---------- */
@@ -179,7 +194,8 @@ function standing(s, f, n) {
   const F = s.fac[f];
   if (n > 0 && f === "choir") n *= s.moral >= 30 ? 1.25 : s.moral <= -30 ? 0.5 : 1;
   if (n > 0 && f === "tally") n *= s.moral <= -30 ? 1.25 : 1;
-  F.st = clamp(F.st + n, -100, 150);
+  if (n > 0) n *= 0.85;
+  F.st = clamp(F.st + n, -100, 100);
   let r = 0;
   for (let i = 0; i < RANK_AT.length; i++) if (F.st >= RANK_AT[i]) r = i;
   if (r > F.rank) {
@@ -421,7 +437,7 @@ function endOfDay(s) {
   // rent
   if (H.rent) {
     if (s.cash >= H.rent) { s.cash -= H.rent; R.push(["line", `Rent on ${H.name}: ${gbp(H.rent)}.`]); }
-    else { s.home = "bunk"; R.push(["bad", `You couldn't make rent. Your things are on the pavement. Back to the Sump.`]); }
+    else { s.home = "rough"; R.push(["bad", `You couldn't make rent. Your things are on the pavement, and so are you. You'll need to find somewhere again.`]); }
   }
   heal(s, HOMES[s.home].daily);
   rep(s, HOMES[s.home].rep * 0.2);
@@ -450,6 +466,7 @@ function endOfDay(s) {
   nightlyHome(s, R);
   nightlyWorld(s, R);    // world.js
   nightlyFamily(s, R);   // family.js
+  nightlyStart(s, R);    // start.js
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
@@ -496,7 +513,7 @@ const EVENTS = [
   { p: "Ev_protection", cond: s => s.holdings.length > 0 && s.fac.tally.rank < 2 },
   { p: "Ev_blackout" },
   { p: "Ev_festival" },
-  { p: "Ev_sick", cond: s => s.home === "bunk" || s.health < 50 },
+  { p: "Ev_sick", cond: s => s.home === "bunk" || s.home === "rough" || s.health < 50 },
   { p: "Ev_reporter", cond: s => repN(s) >= 15 },
   { p: "Ev_pip", cond: s => s.fac.choir.rank === 0 && s.fac.choir.st > -20 },
   { p: "Ev_abara", cond: s => s.fac.corp.rank === 0 && (skill(s, "tech") >= 4 || repN(s) >= 15) },
@@ -539,13 +556,16 @@ function bar(v, max, cls) {
   return `<span class="bar ${cls}"><i style="width:${w}%"></i></span>`;
 }
 
+/* Conscience on the 0-100 scale players see (it's -100 to 100 inside). */
+const moral100 = s => Math.round((s.moral + 100) / 2);
+
 function drawSidebar() {
   const s = State.v;
   const el = document.getElementById("stats");
   if (!s.origin) { el.innerHTML = `<p class="meta">Nobody knows you yet.</p>`; return; }
   const sk = Object.keys(SKILLS).map(k => {
     const b = chromeBonus(s, k) + gearBonus(s, k);
-    return `<tr><td>${SKILLS[k].name}</td><td>${s.skills[k]}${b ? `<sup>+${b}</sup>` : ""}</td></tr>`;
+    return `<tr><td>${SKILLS[k].name}</td><td>${Math.round(s.skills[k])}${b ? `<sup>+${b * 10}</sup>` : ""}</td></tr>`;
   }).join("");
   el.innerHTML = `
     <p class="who">${esc(s.name)}<br><small>${tier(s)} · ${HOMES[s.home].name}</small></p>
@@ -557,10 +577,10 @@ function drawSidebar() {
       <tr><td colspan="2">${bar(s.health, s.maxHealth, "hp")}</td></tr>
       <tr><td>Heat</td><td>${Math.round(s.heat)}</td></tr>
       <tr><td colspan="2">${bar(s.heat, 100, "heat")}</td></tr>
-      <tr><td>Street name</td><td>${repN(s)}</td></tr>
-      <tr><td>People say</td><td class="moral-${moralKey(s)}">${moralLabel(s)}</td></tr>
-      ${s.addict >= 10 ? `<tr><td>Habit</td><td class="neg">${Math.round(s.addict)}${s.withdrawal ? " · sick" : ""}</td></tr><tr><td colspan="2">${bar(s.addict, 100, "heat")}</td></tr>` : ""}
-      <tr><td>Mood</td><td class="${s.fun <= 15 ? "neg" : ""}">${moodLabel(s)}</td></tr>
+      <tr><td>Street name</td><td>${repN(s)}</td></tr><tr><td colspan="2">${bar(s.rep, 100, "rep")}</td></tr>
+      <tr><td>People say</td><td class="moral-${moralKey(s)}">${moralLabel(s)}</td></tr><tr><td>Conscience</td><td>${moral100(s)}</td></tr><tr><td colspan="2">${bar(moral100(s), 100, "case")}</td></tr>
+      ${s.addict >= 1 ? `<tr><td>Habit</td><td class="neg">${Math.round(s.addict)}${s.withdrawal ? " · sick" : ""}</td></tr><tr><td colspan="2">${bar(s.addict, 100, "heat")}</td></tr>` : ""}
+      <tr><td>Mood</td><td class="${s.fun <= 15 ? "neg" : ""}">${Math.round(s.fun)}</td></tr><tr><td colspan="2">${bar(s.fun, 100, "mood")}</td></tr>
       <tr><td>Food</td><td class="${!larder(s, "food") ? "neg" : ""}">${larder(s, "food")} meal${larder(s, "food") === 1 ? "" : "s"}</td></tr>
       <tr><td>Drink</td><td class="${!larder(s, "drink") && !["flat", "loft", "penthouse"].includes(s.home) ? "neg" : ""}">${larder(s, "drink")}</td></tr>
       ${s.arrears ? `<tr><td>Bills</td><td class="neg">${gbp(s.arrears)} owed</td></tr>` : billDue(s) <= 2 && BILLS[s.home] ? `<tr><td>Bills</td><td>${gbp(BILLS[s.home])} in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}</td></tr>` : ""}
@@ -613,10 +633,10 @@ function ledgerDialog() {
   if (!s.origin) return Dialog.open("Ledger", "<p>Empty pages.</p>");
   const facs = Object.keys(FACTIONS).map(f => {
     const F = s.fac[f];
-    return `<tr><td>${cap(FACTIONS[f].name)}</td><td>${FACTIONS[f].ranks[F.rank]}</td><td>${Math.round(F.st)}</td></tr>`;
+    return `<tr><td>${cap(FACTIONS[f].name)}</td><td>${FACTIONS[f].ranks[F.rank]}</td><td>${F.st < 0 ? `0 <small class="neg">(they hate you)</small>` : Math.round(F.st) + "/100"}</td></tr>`;
   }).join("");
   const hold = s.holdings.length ? s.holdings.map(h => `<li>${HOLDINGS[h.type].name}, level ${h.level}${h.dirty ? " <span class=\"stamp sm\">dirty</span>" : ""}${h.front ? " <span class=\"stamp sm\">front</span>" : ""}</li>`).join("") : "<li>Nothing yet.</li>";
-  const crew = s.crew.length ? s.crew.map(c => `<li>${esc(c.name)} (${SKILLS[c.skill].name} ${c.lvl}), ${jobName(s, c)}</li>`).join("") : "<li>Just you.</li>";
+  const crew = s.crew.length ? s.crew.map(c => `<li>${esc(c.name)} (${SKILLS[c.skill].name} ${c.lvl * 10}), ${jobName(s, c)}</li>`).join("") : "<li>Just you.</li>";
   const chrome = s.chrome.length ? s.chrome.map(id => CHROME[id].name).join(", ") : "none, you're all meat";
   const g = goals(s);
   const book = s.ledger.slice(0, 7).map(l => `<tr><td>Day ${l.day}</td><td>${gbp(l.cash)}</td><td>${gbp(l.worth)}</td></tr>`).join("");
@@ -628,7 +648,7 @@ function ledgerDialog() {
     ${s.shares ? `<p>${s.shares} OkLin shares at ${gbp(s.price)}.</p>` : ""}
     <h4>Who works for you</h4><ul>${crew}</ul>
     <h4>Chrome</h4><p>${chrome}</p>
-    <h4>Conscience</h4><p>People call you <b>${moralLabel(s).toLowerCase()}</b> (${Math.round(s.moral)} on a scale from -100 to 100).${s.deaths ? ` <span class="neg">${s.deaths} ${s.deaths === 1 ? "person has" : "people have"} died on drugs you sold.</span>` : ""}${s.given ? ` You've given away ${gbp(s.given)}.` : ""}${s.addict >= 10 ? ` Your habit is at ${Math.round(s.addict)}.` : ""}</p>
+    <h4>Conscience</h4><p>People call you <b>${moralLabel(s).toLowerCase()}</b> (${moral100(s)} out of 100, where 0 is a monster and 100 is a saint).${s.deaths ? ` <span class="neg">${s.deaths} ${s.deaths === 1 ? "person has" : "people have"} died on drugs you sold.</span>` : ""}${s.given ? ` You've given away ${gbp(s.given)}.` : ""}${s.addict >= 10 ? ` Your habit is at ${Math.round(s.addict)}.` : ""}</p>
     <h4>Getting by</h4><p>Mood: <b>${moodLabel(s).toLowerCase()}</b> (${Math.round(s.fun)} of 100). Larder: ${larder(s, "food")} meals and ${larder(s, "drink")} drinks.
       Bills: ${gbp(BILLS[s.home] || 0)} a week, next due in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}.${s.arrears ? ` <span class="neg">${gbp(s.arrears)} overdue: power and water cut off.</span>` : ""}${s.hunger ? ` <span class="neg">Hungry.</span>` : ""}
       ${s.work ? `Work: ${workTitle(s).toLowerCase()}, ${WORK[s.work.id].name.toLowerCase()}, ${gbp(workPay(s))} a shift.` : "No regular job."}
@@ -641,7 +661,7 @@ function ledgerDialog() {
       <li class="${g.tally ? "ready" : ""}">Tallymen underboss with three businesses, and Fennick gone or three heavies on payroll: take Sept's chair.</li>
       <li class="${g.choir ? "ready" : ""}">Choir conductor with a street name of 40, the flood report, and the pumps or the whistleblower: drown OkLin.</li>
       <li class="${g.assembly ? "ready" : ""}">Assembly speaker with £150k and a street name of 60: run the city.</li>
-      <li class="${g.root ? "ready" : ""}">Tech 12, a data den, and a voice in the wires: take root.</li>
+      <li class="${g.root ? "ready" : ""}">Tech 120 (with chrome or gear), a data den, and a voice in the wires: take root.</li>
       <li class="${g.owner ? "ready" : ""}">Worth £2.5 million: buy the skyline.</li>
       <li class="${g.police ? "ready" : ""}">Untouchable in the Civic Police, with Harrow's ledger or £100k for the captains: take the badge. (Kind enough, and you could clean it up instead.)</li>
       <li class="${g.agent ? "ready" : ""}">OkLin field agent, vice president or better, twelve operations done: run Special Projects.</li>
@@ -710,7 +730,7 @@ function whoDialog() {
     if (hidden) html += `<div class="who-entry locked">??? <small>${hidden} more you haven't met yet.</small></div>`;
   }
   if (s.crew.length) {
-    html += `<h4>Your people</h4>` + s.crew.map(c => `<div class="who-entry"><b>${esc(c.name)}</b><br><small>${SKILLS[c.skill].name} ${c.lvl}, ${jobName(s, c)}, ${gbp(c.wage)} a day</small>
+    html += `<h4>Your people</h4>` + s.crew.map(c => `<div class="who-entry"><b>${esc(c.name)}</b><br><small>${SKILLS[c.skill].name} ${c.lvl * 10}, ${jobName(s, c)}, ${gbp(c.wage)} a day</small>
       <p>${cap(c.quirk)}. Loyalty ${c.loyalty} out of 100.</p></div>`).join("");
   }
   Dialog.open("Who's Who in Varn", html);

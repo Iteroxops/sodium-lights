@@ -34,7 +34,7 @@ INITIAL.inv = { noodles: 3, water: 3 };
 Object.assign(INITIAL, { fun: 55, hunger: 0, arrears: 0, cutOff: false, ateDay: -1 });
 
 /* Weekly bills by home: power, water, the building's share of the pumps. */
-const BILLS = { bunk: 5, capsule: 25, flat: 70, loft: 200, penthouse: 950 };
+const BILLS = { rough: 0, bunk: 5, capsule: 25, flat: 70, loft: 200, penthouse: 950 };
 const BILL_TEXT = {
   bunk: "the Sump pump levy", capsule: "power and the capsule block's water", flat: "power, water and the net",
   loft: "power, water, the net and the market's security levy", penthouse: "power, water, the net, concierge and the building's private pumps",
@@ -106,7 +106,7 @@ function nightlyLiving(s, R) {
   if (off.length) R.push(["bad", `The power's off, so the ${off.join(" and the ")} just sit there.`]);
 
   // mood drifts down: life is hard, and harder in a bunk
-  const drift = -6 + homeFun + ({ bunk: -2, capsule: -1, loft: 1, penthouse: 3 }[s.home] || 0) - (s.withdrawal ? 4 : 0);
+  const drift = -6 + homeFun + ({ rough: -5, bunk: -2, capsule: -1, loft: 1, penthouse: 3 }[s.home] || 0) - (s.withdrawal ? 4 : 0);
   cheer(s, drift);
   if (s.fun <= 15) R.push(["bad", "You can't remember the last time you laughed. Everything takes more effort when you feel like this. Do something for yourself."]);
 

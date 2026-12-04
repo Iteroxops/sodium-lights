@@ -24,7 +24,7 @@ const PERKS = {
   charm: ["Easy company: people warm to you 30% faster.", "Silver tongue: you can always talk your way out of a stop."],
   tech: ["Clean cook: drug cooks make 50% more.", "Ghost: your heat cools 3 faster every night."],
 };
-const perk = (s, k, lvl) => (s.skills[k] || 0) >= lvl;
+const perk = (s, k, lvl) => (s.skills[k] || 0) >= lvl * 10;   // lvl 5 and 10 = 50 and 100 points
 function perkLevel(s, k) { return perk(s, k, 10) ? 2 : perk(s, k, 5) ? 1 : 0; }
 function perkCheck(s) {
   const got = [];
@@ -365,7 +365,9 @@ const RIVAL_PAST = {
   idol: "sang backing vocals on your one hit and never got paid either",
   choir: "sat next to you in the Choir's schoolroom and copied your sums",
   heir: "is the child of your parent's oldest rival",
+  amnesiac: "says they knew you before, and won't tell you how. You don't remember them. They seem to enjoy that",
 };
+const rivalPast = s => RIVAL_PAST[s.origin === "amnesiac" && s.pastKnown ? s.past : s.origin] || RIVAL_PAST.sump;
 function makeRival(s) {
   s.rival = { name: pick(RIVAL_NAMES), worth: 100, stage: 0, next: 4, warm: false, undercut: false, war: 0, done: null };
 }
@@ -401,7 +403,7 @@ function rivalNews(s) {
 
 Story.add("Ev_nemesis1", {
   img: "street",
-  render: (s) => { const r = s.rival; return evPage("An old face", `<p>Somebody calls your name across the street, your old name, the one from before. It's ${esc(r.name)}, who ${RIVAL_PAST[s.origin] || RIVAL_PAST.sump}.
+  render: (s) => { const r = s.rival; return evPage("An old face", `<p>Somebody calls your name across the street, your old name, the one from before. It's ${esc(r.name)}, who ${rivalPast(s)}.
     They look well. Better than well. They're working the same streets as you, it turns out, and doing all right.</p>
     <p>"Funny," says ${esc(r.name)}. "We always said one of us would make it. I didn't think we'd both try at once."</p>`, [
     evDo(`Buy ${esc(r.name)} a drink for old times' sake <small>(${gbp(10)})</small>`, s => { s.cash -= 10; s.rival.warm = true; cheer(s, 6); rivalStep(s); meet(s, "rival");
@@ -491,7 +493,7 @@ WHO.rival = {
   group: "People",
   get name() { return State.v && State.v.rival ? State.v.rival.name : "An old friend"; },
   role: "Someone from before. Rising as fast as you are.",
-  get text() { const s = State.v; return s && s.rival ? `Grew up with you: ${s.rival.name} ${RIVAL_PAST[s.origin] || RIVAL_PAST.sump}. Worth about ${gbp(s.rival.worth)} last you heard.` : ""; },
+  get text() { const s = State.v; return s && s.rival ? `${s.rival.name} ${rivalPast(s)}. Worth about ${gbp(s.rival.worth)} last you heard.` : ""; },
   wants: "Whatever you want, but first.",
   secret: "They kept every letter you ever sent them.",
   when: s => s.rival && s.rival.stage >= 2, hint: "Keep rising. They will too.",
@@ -525,8 +527,8 @@ function chartsHTML(s) {
 }
 function perksHTML(s) {
   const got = Object.keys(PERKS).flatMap(k => PERKS[k].slice(0, perkLevel(s, k)));
-  const nextUp = Object.keys(PERKS).filter(k => perkLevel(s, k) < 2).map(k => `${SKILLS[k].name} ${perkLevel(s, k) ? 10 : 5}`);
-  return `<h4>Perks</h4><ul class="goals">${got.length ? got.map(p => `<li class="ready">${p}</li>`).join("") : "<li>None yet. Perks unlock when a skill reaches 5 and 10.</li>"}</ul>
+  const nextUp = Object.keys(PERKS).filter(k => perkLevel(s, k) < 2).map(k => `${SKILLS[k].name} ${perkLevel(s, k) ? 100 : 50}`);
+  return `<h4>Perks</h4><ul class="goals">${got.length ? got.map(p => `<li class="ready">${p}</li>`).join("") : "<li>None yet. Perks unlock when a skill reaches 50 and 100.</li>"}</ul>
     ${nextUp.length ? `<p class="meta">Next: ${nextUp.join(", ")}. Perks count your own skill, not gear or chrome.</p>` : ""}`;
 }
 function districtHTML(s) {

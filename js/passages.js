@@ -26,7 +26,7 @@ Story.add("Start", {
     <p>You have almost nothing. That's the starting point. Where it ends is up to you: a board seat,
     a crime family, a revolution, an election, a fortune, or something nobody has thought of. Or a
     quiet room somewhere with the door locked. That counts too.</p>
-    ${choices([link("Begin", "Origin", null, { cls: "big" })])}
+    ${choices([link("Begin", "Wake", null, { cls: "big" })])}
     <p class="meta">Your game autosaves as you play. Saves, the ledger and credits are in the sidebar.</p>`,
 });
 
@@ -37,7 +37,7 @@ Story.add("Origin", {
     <p>Everyone in the Sump has a story about how they got there. Which one is yours?</p>
     ${choices(Object.keys(ORIGINS).map(k => {
       const o = ORIGINS[k];
-      const sk = Object.keys(o.skills).filter(x => o.skills[x] > 1).map(x => SKILLS[x].name + " " + o.skills[x]).join(", ");
+      const sk = Object.keys(o.skills).filter(x => o.skills[x] > 1).map(x => SKILLS[x].name + " " + o.skills[x] * 10).join(", ");
       return link(`<b>${o.name}.</b>`, "Name", s => {
         s.origin = k;
         Object.assign(s.skills, o.skills);
@@ -68,8 +68,10 @@ Story.add("Arrival", {
   img: "sump",
   render: (s) => `
     <h2>Day one</h2>
-    <p>You wake up in a bunk in the Sump with ${gbp(s.cash)} in your account${s.debt ? `, a debt of ${gbp(s.debt)} that the Tallymen bought off someone else last week,` : ""}
-    and a crick in your neck from the pipe that runs along the wall. The pipe is warm. That's the best thing about it.</p>
+    ${s.origin === "amnesiac" ? `<p>So: you're ${esc(s.name)} now. You have ${gbp(s.cash)}, a key that fits nothing and a photograph of a green door.
+    Nobody here knows you, and you don't know yourself. Tonight you'll sleep in a doorway unless you find somebody who'll rent you a bunk.</p>`
+    : `<p>You wake up in a bunk in the Sump with ${gbp(s.cash)} in your account${s.debt ? `, a debt of ${gbp(s.debt)} that the Tallymen bought off someone else last week,` : ""}
+    and a crick in your neck from the pipe that runs along the wall. The pipe is warm. That's the best thing about it.</p>`}
     <p>Here is how Varn works, roughly:</p>
     <ul class="how">
       <li>Each day has a <b>morning, evening and night</b>. Jobs, training and contracts take one of them.
@@ -86,6 +88,9 @@ Story.add("Arrival", {
       <li><b>Go home</b> from any street to sleep, cook, study, furnish the place, and spend time with whoever lives there. The <b>Ledger</b> keeps a journal of your milestones.</li>
       <li>You're a person, so you need to <b>eat, drink and have a life</b>. You eat and drink every night from what you've bought at the corner shop. Bills come due once a week. Your <b>mood</b> sinks unless you do something you enjoy.</li>
       <li>Skills unlock <b>perks</b> at 5 and 10. People text you: check your <b>Phone</b>. The weather and the seasons change what's smart to do, and the <b>Courier</b> comes out every week with whatever it thinks of you.</li>
+      <li><b>You start with nothing, not even a bed.</b> Sleeping rough heals almost nothing and people rob you. Find a landlord first: Mrs Adeyemi in the Sump rents bunks, if someone points you to her and she believes you.</li>
+      <li>Nobody sells you a business without a <b>licence</b>. The licensing office on Kettle Row has three, each with hoops to jump through. The pit needs a <b>fighter's card</b> from Sal Grue. Who you were comes back in dreams.</li>
+      <li>Every number you can see runs from <b>0 to 100</b>. Skill checks show your chance of success. <b>Settings</b> has difficulty sliders and a stat editor.</li>
       <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
     <p>Above you somebody is frying onions. Below you, the water is a foot higher than it was yesterday.</p>
@@ -112,7 +117,7 @@ const STREET_TEXT = [
 
 function courier(s) {
   s.pic = "train";
-  const pay = Math.round((rnd(35, 65) + s.skills.muscle * 4) * regionPay(s));
+  const pay = Math.round((rnd(35, 65) + s.skills.muscle * 0.4) * regionPay(s));
   money(s, pay);
   const h = hurt(s, 3);
   say(s, `<p>${pick([
@@ -127,7 +132,7 @@ function courier(s) {
 
 function scav(s) {
   s.pic = "sump";
-  const r = check(s, "cunning", 7, s.origin === "sump" ? 1 : 0);
+  const r = check(s, "cunning", 7, s.origin === "sump" || (s.pastKnown && s.past === "sump") ? 1 : 0);
   say(s, r.line);
   if (r.ok) {
     let find = rnd(30, 120) + r.margin * 15;
@@ -240,7 +245,7 @@ function restAct(s) {
   s.pic = s.home === "bunk" ? "sump" : "housing";
   const n = HOMES[s.home].rest;
   heal(s, n);
-  say(s, `<p>You sleep in ${HOMES[s.home].name}. ${s.home === "bunk" ? "The pipe clanks every twenty minutes." : "It's quiet, for Varn."} You get back ${n} health.</p>`);
+  say(s, `<p>You sleep in ${HOMES[s.home].name}. ${s.home === "rough" ? "Someone steps over you twice in the night. The concrete gives nothing back." : s.home === "bunk" ? "The pipe clanks every twenty minutes." : "It's quiet, for Varn."} You get back ${n} health.</p>`);
   spend(s);
 }
 
@@ -397,7 +402,7 @@ Story.add("Nightfall", {
 });
 
 Story.add("Morning", {
-  img: s => s.home === "bunk" ? "sump" : "housing",
+  img: s => ["bunk", "rough"].includes(s.home) ? "sump" : "housing",
   render: (s) => `
     <h2>Day ${s.day}</h2>
     <p>${pick([
@@ -420,7 +425,7 @@ Story.add("Bar", {
     const recruits = s.recruits.map((r, i) => {
       const cost = r.wage * 3;
       const can = s.cash >= cost;
-      return `<li><b>${esc(r.name)}</b>, ${SKILLS[r.skill].name} ${r.lvl}. ${cap(r.quirk)}. Wants ${gbp(r.wage)} a day.
+      return `<li><b>${esc(r.name)}</b>, ${SKILLS[r.skill].name} ${r.lvl * 10}. ${cap(r.quirk)}. Wants ${gbp(r.wage)} a day.
         ${can ? link(`Hire (${gbp(cost)} up front)`, "Bar", s => { s.cash -= cost; const c = s.recruits.splice(i, 1)[0]; s.crew.push(c); })
               : dead("Hire", "need " + gbp(cost))}</li>`;
     }).join("");
@@ -472,7 +477,7 @@ Story.add("Board", {
       <div class="job"><h4>${c.title} <small>${gbp(c.pay)}</small></h4>
       <p>${c.text}</p>
       ${choices(c.ways.map(w => night ? dead(w[1], "too late today")
-        : link(`${w[1]} <small>(${SKILLS[w[0]].name}, need ${w[2]}; you roll ${skill(s, w[0])}+2d6${crewHelp(s, w[0]) ? "+" + crewHelp(s, w[0]) : ""})</small>`,
+        : link(`${w[1]} <small>(${SKILLS[w[0]].name} ${P100(skill(s, w[0]))}${crewHelp(s, w[0]) ? " with help" : ""}, ${odds(s, w[0], w[2], crewHelp(s, w[0]))}% chance)</small>`,
             "Outcome", s => { s.pic = null; runContract(s, c, w); s.back = "Street"; })))}
       ${c.hurts ? `<p class="meta">This will annoy ${Object.keys(c.hurts).map(x => FACTIONS[x].name).join(" and ")}.</p>` : ""}
       </div>`).join("");
@@ -495,7 +500,8 @@ Story.add("Realty", {
       const why = [];
       if (s.cash < H.cost) why.push("need " + gbp(H.cost));
       if (repN(s) < H.repReq) why.push("street name " + H.repReq);
-      const needTxt = H.need ? `Needs ${SKILLS[H.need[0]].name} ${H.need[1]} (yours or a manager's).` : "Anyone can run it.";
+      const lw = licenceWhy(s, k); if (lw) why.push(lw);
+      const needTxt = H.need ? `Needs ${SKILLS[H.need[0]].name} ${H.need[1] * 10} (yours or a manager's).` : "Anyone can run it.";
       return `<div class="job"><h4>${H.name} <small>${gbp(H.cost)}</small></h4>
         <p>${H.blurb}</p><p class="meta">Makes about ${gbp(H.base)} a day with a manager. ${needTxt}</p>
         ${choices([why.length ? dead("Buy", why.join(", ")) : link("Buy it", "Holdings", s => { buyHolding(s, k); })])}</div>`;
@@ -519,7 +525,7 @@ Story.add("Holdings", {
       const up = Math.round(H.cost * h.level * 0.8);
       const est = Math.round(holdingTake(s, h) - H.base * 0.15 * h.level - staffWages(h));
       return `<div class="job"><h4>${h.name ? `${bizName(h)} <small>(${H.name.toLowerCase()})</small>` : H.name}${h.level > 1 ? " · level " + h.level : ""} ${h.dirty ? '<span class="stamp">dirty</span>' : ""}${h.front ? '<span class="stamp">front</span>' : ""}</h4>
-        <p class="meta">${run ? `Clearing about ${gbp(est)} a day.` : `<span class="bad">Nobody here can run it. Needs ${SKILLS[H.need[0]].name} ${H.need[1]}.</span>`}
+        <p class="meta">${run ? `Clearing about ${gbp(est)} a day.` : `<span class="bad">Nobody here can run it. Needs ${SKILLS[H.need[0]].name} ${H.need[1] * 10}.</span>`}
         ${h.closed ? ` <span class="bad">Shut for ${h.closed} more day(s).</span>` : ""}
         Managed by ${m ? esc(m.name) : "nobody (you drop by when you can, so it runs at 60%)"}. ${(h.staff || []).length} staff.</p>
         ${choices([
@@ -534,7 +540,7 @@ Story.add("Holdings", {
           hiringLink(h),
           canRunYourself(s, h) ? doIt("Run it yourself today", s => workOwn(s, h)) : null,
           m ? link(`Take ${esc(m.name)} off it`, "Holdings", s => { const c = s.crew.find(c => c.id === m.id); if (c) c.job = "idle"; else s.holdings.find(x => x.id === h.id).mgr = null; }) : null,
-          ...(!m ? idle.map(c => link(`Put ${esc(c.name)} in charge <small>(${SKILLS[c.skill].name} ${c.lvl})</small>`, "Holdings",
+          ...(!m ? idle.map(c => link(`Put ${esc(c.name)} in charge <small>(${SKILLS[c.skill].name} ${c.lvl * 10})</small>`, "Holdings",
             s => { s.crew.find(x => x.id === c.id).job = "h" + h.id; })) : []),
           link(`Sell it <small>(${gbp(H.cost * (0.4 + 0.2 * h.level))})</small>`, "Holdings", s => {
             const i = s.holdings.findIndex(x => x.id === h.id);
@@ -596,8 +602,8 @@ Story.add("Crew", {
         .filter(j => j[0] !== c.job)
         .map(j => link(j[1], "Crew", s => { s.crew.find(x => x.id === c.id).job = j[0]; }));
       const mood = c.loyalty >= 70 ? "would take a bullet for you, probably" : c.loyalty >= 40 ? "is fine with the arrangement" : c.loyalty >= 20 ? "is looking at other offers" : "is about to do something stupid";
-      return `<div class="job"><h4>${esc(c.name)} <small>${SKILLS[c.skill].name} ${c.lvl} · ${gbp(c.wage)}/day</small></h4>
-        <p>${cap(c.quirk)}. Currently ${jobName(s, c)}. ${cap(mood)}.</p>
+      return `<div class="job"><h4>${esc(c.name)} <small>${SKILLS[c.skill].name} ${c.lvl * 10} · ${gbp(c.wage)}/day</small></h4>
+        <p>${cap(c.quirk)}. Currently ${jobName(s, c)}. ${cap(mood)} (loyalty ${Math.round(c.loyalty)}/100).</p>
         ${choices([...jobs, ...crewExtras(s, c),
           link(`Pay them more <small>(+${gbp(Math.ceil(c.wage * 0.2))}/day, loyalty up)</small>`, "Crew", s => {
             const x = s.crew.find(x => x.id === c.id); x.wage = Math.ceil(x.wage * 1.2); x.loyalty = clamp(x.loyalty + 20, 0, 100); }),
@@ -657,14 +663,13 @@ Story.add("Clinic", {
       const C = CHROME[id];
       const why = [];
       if (s.cash < C.cost) why.push("need " + gbp(C.cost));
-      if (C.req && s.skills[C.req[0]] < C.req[1]) why.push(`${SKILLS[C.req[0]].name} ${C.req[1]}`);
+      if (C.req && s.skills[C.req[0]] < C.req[1] * 10) why.push(`${SKILLS[C.req[0]].name} ${C.req[1] * 10}`);
       if (s.chrome.length >= 5) why.push("no room left in you");
       if (s.health <= C.hurt) why.push("too weak for surgery");
       if (!can) why.push("too late today");
-      const label = `${C.name} <small>${gbp(C.cost)}${C.skill ? `, +${C.amt} ${SKILLS[C.skill].name}` : ""}</small>`;
+      const label = `${C.name} <small>${gbp(C.cost)}${C.skill ? `, +${C.amt * 10} ${SKILLS[C.skill].name}` : ""}</small>`;
       return (why.length ? dead(label, why.join(", ")) : doIt(label, s => {
         s.pic = "clinic"; s.cash -= C.cost; s.chrome.push(id); hurt(s, C.hurt, "surgery");
-        if (id === "plate") s.maxHealth += C.amt;
         say(s, `<p>Doc Sorrel works with the radio on. You count ceiling tiles until you can't. When you wake up: ${C.blurb}</p><p>The surgery cost ${C.hurt} health.</p>`);
         spend(s);
       })) + ` <span class="aside">${C.blurb}</span>`;
@@ -698,11 +703,11 @@ Story.add("Train", {
   render: (s) => `<h2>Getting better</h2>
     <p>Nobody in Varn gets handed anything. You learn it or you buy it.</p>
     ${choices(Object.keys(SKILLS).map(k => {
-      const cost = 15 * s.skills[k];
-      if (s.skills[k] >= 10) return dead(SKILLS[k].name, "as good as anyone gets");
+      const cost = Math.round(1.5 * s.skills[k] * (typeof TUNING !== "undefined" ? TUNING.price : 1));
+      if (s.skills[k] >= 100) return dead(SKILLS[k].name, "as good as anyone gets");
       if (dayOver(s)) return dead(SKILLS[k].name, "too late today");
       if (s.cash < cost) return dead(SKILLS[k].name, "need " + gbp(cost));
-      return doIt(`${SKILLS[k].name} <small>(${gbp(cost)}; ${s.xp[k]}/${s.skills[k] * 3} toward ${s.skills[k] + 1})</small>`, s => {
+      return doIt(`${SKILLS[k].name} <small>(${gbp(cost)}; now ${Math.round(s.skills[k])}/100, about +${Math.max(1, Math.round(gainFor(s, k, 3)))})</small>`, s => {
         s.cash -= cost;
         say(s, `<p>${TRAIN_HOW[k]}</p>`);
         train(s, k, 3);
@@ -723,9 +728,10 @@ Story.add("Housing", {
   img: "housing",
   render: (s) => `<h2>Somewhere to sleep</h2>
     <p>You live in ${HOMES[s.home].name}. Better places heal you faster and make people take you seriously. They also cost.</p>
-    ${choices(Object.keys(HOMES).filter(k => k !== s.home).map(k => {
+    ${choices(Object.keys(HOMES).filter(k => k !== s.home && k !== "rough").map(k => {
       const H = HOMES[k];
       const label = `${cap(H.name)} <small>(${H.rent ? gbp(H.rent) + "/night" : "free"}, rest +${H.rest})</small>`;
+      const hw = homeWhy(s, k); if (hw) return dead(label, hw);
       if (repN(s) < H.req) return dead(label, "street name " + H.req);
       if (s.cash < H.rent * 3) return dead(label, "need three nights up front, " + gbp(H.rent * 3));
       return link(label, "Housing", s => { s.home = k; s.cash -= H.rent * 2; });
@@ -1175,7 +1181,7 @@ function finale(title, pic, body, ways, win, failFn) {
   return {
     img: pic, tags: ["finale"],
     render: (s) => `<h2>${title}</h2>${body(s)}
-      ${choices(ways.map(([k, label, dc]) => link(`${label} <small>(${SKILLS[k].name}, need ${dc}, you roll ${skill(s, k)}+2d6)</small>`, "FinaleResult", s => {
+      ${choices(ways.map(([k, label, dc]) => link(`${label} <small>(${SKILLS[k].name} ${P100(skill(s, k))}, ${odds(s, k, dc)}% chance)</small>`, "FinaleResult", s => {
         s.out = [];
         const r = check(s, k, dc);
         say(s, r.line);
