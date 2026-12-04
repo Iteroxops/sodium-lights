@@ -390,6 +390,7 @@ Story.add("Street", {
     <section><h3>Work here</h3>${choices(R.jobs.map(id => jobLink(s, id)))}
       ${career.length ? `<h3>Your job</h3>${choices(dayOver(s) ? [dead("Clock in", "too late today")] : career)}` : ""}</section>
     <section><h3>Around here</h3>${choices([
+      link(`Go home <small>(${HOMES[s.home].name}${homeRegion(s) !== s.loc ? ", " + REGIONS[homeRegion(s)].name : ""})</small>`, "Home", s => { s.loc = homeRegion(s); }),
       ...R.places.map(p => link(PLACE_LINK[p], p)),
       s.crew.length ? link(`Your crew (${s.crew.length})`, "Crew") : null,
       s.holdings.length ? link(`Your businesses (${s.holdings.length})`, "Holdings") : null,
@@ -415,11 +416,11 @@ Story.add("Tram", {
       const why = R.access(s);
       const fare = (s.work && s.work.id === "tram") || isFriend(s, "niko") ? 0 : R.fare || 1;
       if (why) {
-        if (k === "glassline" && have(s, "fakeid")) return link(`${R.name} <small>(use your fake ID at the checkpoint)</small>`, "Street", s => { take(s, "fakeid", 1); s.loc = k; s.cash -= fare; });
+        if (k === "glassline" && have(s, "fakeid")) return link(`${R.name} <small>(use your fake ID at the checkpoint)</small>`, "Street", s => { take(s, "fakeid", 1); s.loc = k; s.visited[k] = 1; s.cash -= fare; });
         return dead(R.name, why);
       }
       if (s.cash < fare) return dead(R.name, "you can't afford the fare");
-      return link(`${R.name} <small>(${fare ? gbp(fare) : "free"})</small>`, "Street", s => { s.cash -= fare; s.loc = k; });
+      return link(`${R.name} <small>(${fare ? gbp(fare) : "free"})</small>`, "Street", s => { s.cash -= fare; s.loc = k; s.visited[k] = 1; });
     });
     return `<h2>The tram</h2>
       <p>The trams run on OkLin power, on OkLin rails, past OkLin billboards. They're the one thing in Varn that's always on time.

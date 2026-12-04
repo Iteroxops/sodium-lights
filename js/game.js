@@ -194,7 +194,7 @@ function standing(s, f, n) {
 
 function netWorth(s) {
   const h = s.holdings.reduce((t, x) => t + HOLDINGS[x.type].cost * (0.6 + 0.4 * x.level), 0);
-  return s.cash - s.debt + h + s.shares * s.price;
+  return s.cash + (s.stash || 0) - s.debt + h + s.shares * s.price;
 }
 
 function tier(s) {
@@ -447,6 +447,7 @@ function endOfDay(s) {
   nightlyCity(s, R);
   nightlyLiving(s, R);
   nightlyPeople(s, R);
+  nightlyHome(s, R);
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
@@ -630,6 +631,7 @@ function ledgerDialog() {
       Bills: ${gbp(BILLS[s.home] || 0)} a week, next due in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}.${s.arrears ? ` <span class="neg">${gbp(s.arrears)} overdue: power and water cut off.</span>` : ""}${s.hunger ? ` <span class="neg">Hungry.</span>` : ""}
       ${s.work ? `Work: ${workTitle(s).toLowerCase()}, ${WORK[s.work.id].name.toLowerCase()}, ${gbp(workPay(s))} a shift.` : "No regular job."}
       ${friends(s).length ? `Friends: ${friends(s).map(id => FOLKS[id].name).join(", ")}.` : ""}${s.partner ? ` You live with ${FOLKS[s.partner].name}.` : ""}</p>
+    ${journalHTML(s)}
     <h4>The law</h4><p>Your police file: <b>${Math.round(s.case)}</b> of 100.${protectedBy(s) ? ` On the street, ${protectedBy(s)} keep the uniforms off you.` : " Nobody is protecting you on the street."}${s.busts ? ` Busted ${s.busts} time${s.busts > 1 ? "s" : ""}.` : ""}</p>
     <h4>The way up</h4>
     <ul class="goals">
@@ -657,7 +659,7 @@ function bagDialog() {
   const group = (kind, title) => {
     const rows = ids.filter(id => ITEMS[id].kind === kind).map(id => {
       const I = ITEMS[id];
-      const use = I.kind === "use" && id !== "fakeid" ? ` <button data-use="${id}">${id === "book" ? "Read" : "Use"}</button>`
+      const use = I.kind === "use" && id !== "fakeid" ? ` <button data-use="${id}">${id === "book" || I.teach ? "Read" : "Use"}</button>${I.teach ? ` <small>(chapter ${((s.pages || {})[id] || 0) + 1} of 5)</small>` : ""}`
         : I.kind === "drug" ? ` <button data-use="${id}">Take one</button>` : "";
       const worth = I.kind === "drug" ? ` <small>(street ${gbp(I.street)} each)</small>` : "";
       return `<li><b>${I.name}</b> ×${s.inv[id]}${worth}${use}<br><small>${I.desc}</small></li>`;
@@ -673,6 +675,7 @@ function useItem(id) {
   const s = State.v;
   if (!have(s, id)) return;
   if (ITEMS[id].kind === "drug") return useDrug(id);
+  if (ITEMS[id].teach) return readManual(id);
   take(s, id, 1);
   let msg = "";
   if (id === "pills") { heal(s, 12); msg = "Two painkillers, a strip of plasters and a lie-down. +12 health."; }

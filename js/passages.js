@@ -83,6 +83,7 @@ Story.add("Arrival", {
       <li>Varn is seven districts. You start in the Sump. Better districts open up as your name grows: they pay more, and they watch you closer. Take the tram.</li>
       <li><b>Health</b> comes back when you sleep (more in a better home), a little every night if you eat well, and fast at Doc Sorrel's clinic for money. Painkillers and med kits work from your Bag.</li>
       <li>Want honest money? The <b>Labour Exchange</b> has real jobs, paid by the shift. And get to know people: friends lift your mood, and some of them you could fall for.</li>
+      <li><b>Go home</b> from any street to sleep, cook, study, furnish the place, and spend time with whoever lives there. The <b>Ledger</b> keeps a journal of your milestones.</li>
       <li>You're a person, so you need to <b>eat, drink and have a life</b>. You eat and drink every night from what you've bought at the corner shop. Bills come due once a week. Your <b>mood</b> sinks unless you do something you enjoy.</li>
       <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
@@ -595,7 +596,7 @@ Story.add("Crew", {
       const mood = c.loyalty >= 70 ? "would take a bullet for you, probably" : c.loyalty >= 40 ? "is fine with the arrangement" : c.loyalty >= 20 ? "is looking at other offers" : "is about to do something stupid";
       return `<div class="job"><h4>${esc(c.name)} <small>${SKILLS[c.skill].name} ${c.lvl} · ${gbp(c.wage)}/day</small></h4>
         <p>${cap(c.quirk)}. Currently ${jobName(s, c)}. ${cap(mood)}.</p>
-        ${choices([...jobs,
+        ${choices([...jobs, ...crewExtras(s, c),
           link(`Pay them more <small>(+${gbp(Math.ceil(c.wage * 0.2))}/day, loyalty up)</small>`, "Crew", s => {
             const x = s.crew.find(x => x.id === c.id); x.wage = Math.ceil(x.wage * 1.2); x.loyalty = clamp(x.loyalty + 20, 0, 100); }),
           link("Let them go", "Crew", s => { s.crew = s.crew.filter(x => x.id !== c.id); }, { cls: "quiet" }),
@@ -706,6 +707,13 @@ Story.add("Train", {
         spend(s);
       }) + ` <span class="aside">${TRAIN_HOW[k]}</span>`;
     }))}
+    <h3>Memberships</h3>
+    <p class="meta">A little practice every night, and a small lift to your mood. Paid weekly, with your bills.</p>
+    ${choices(Object.keys(CLUBS).map(k => { const C = CLUBS[k];
+      if (s.member[k]) return link(`Cancel: ${C.name} <small>(${SKILLS[C.skill].name}, ${gbp(C.week)}/week)</small>`, "Train", s => { s.member[k] = false; }, { cls: "quiet" });
+      return s.cash >= C.week ? link(`Join: ${C.name} <small>(+1 ${SKILLS[C.skill].name} practice a night, ${gbp(C.week)}/week, first week now)</small>`, "Train", s => { s.cash -= C.week; s.member[k] = true; }) + ` <span class="aside">${C.text}</span>`
+        : dead(`Join: ${C.name}`, "need " + gbp(C.week)); }))}
+    <p class="meta">Books at any corner shop teach you a chapter a day. Friends can teach you for free once they like you.</p>
     ${choices([link("Back to the street", "Street")])}`,
 });
 

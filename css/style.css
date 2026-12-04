@@ -237,3 +237,9 @@ input {
 .moral-kind { color: var(--teal); font-weight: 700; }
 .react { font-style: italic; opacity: .85; }
 .moral-note { font-size: .9em; opacity: .75; transform: rotate(-.4deg); }
+
+/* the journal of milestones */
+.journal { list-style: none; padding: 0; margin: .3rem 0; }
+.journal li { padding: .15rem 0; border-bottom: 1px dotted #b5a385; }
+.journal small { display: inline-block; min-width: 4.2rem; color: #6d5d47; font-family: var(--mono); }
+.report .mile { color: var(--gold); text-transform: uppercase; font: 700 .75rem var(--mono); letter-spacing: .05em; }

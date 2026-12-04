@@ -40,6 +40,15 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
 - **Run your businesses**: work a shift at your own place to boost the night's take, and hire
   staff from a page of applicants, each with a skill, a wage and a habit. Promote one to
   manager.
+- **Home**: furnish it (a stove, a desk, a weight bench, a mirror, a sofa, a safe, art) as
+  far as the space allows, and use it: cook, study, work out, host dinners for friends and crew.
+- **Live with someone**: talk, ask for advice, spend evenings in, bring presents, propose, marry.
+  They have opinions about what you do for money.
+- **Get better**: paid training, friends who teach you, five-chapter manuals from the corner
+  shop, and weekly memberships (a boxing gym, the library, chess, drama) that train you nightly.
+- **Your crew and staff are people**: have a word, pay for training, give bonuses and raises,
+  send staff on courses. Staff have morale and quit if you ignore them.
+- **Milestones**: a journal in the Ledger of 32 moments, from your first £100 to your wedding.
 - **Careers**: sign up as a (bent or honest) constable, or join OkLin's Special Projects as a
   field agent, and get paid every night.
 - **Thirteen ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
@@ -75,6 +84,7 @@ js/passages.js      the story, one Story.add() per passage
 js/city.js          districts, the tram, morality, cutting, addiction, careers, new endings
 js/life.js          food, drink, weekly bills, mood and ways to unwind
 js/people.js        real jobs, friends and dating, business staff and hiring
+js/home.js          your home, partner, crew and staff interactions, training, milestones
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)

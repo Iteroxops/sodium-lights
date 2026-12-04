@@ -174,6 +174,7 @@ Story.add("Shop", {
       <h3>First aid</h3><ul class="choices"><li>${buy("pills", 1, "Painkillers and plasters")} <small>you have ${have(s, "pills")}</small> <span class="aside">${ITEMS.pills.desc}</span></li></ul>
       <h3>To pass the time</h3><ul class="choices">
         <li>${buy("book", 1, "A paperback")} <small>you have ${have(s, "book")}</small> <span class="aside">${ITEMS.book.desc}</span></li>
+        ${Object.values(MANUAL).map(id => `<li>${buy(id, 1, ITEMS[id].name)} <small>${have(s, id) ? `you have ${have(s, id)}` : ""}</small> <span class="aside">${ITEMS[id].desc}</span></li>`).join("")}
         ${["radio", "tv", "console"].map(gear).join("")}</ul>
       ${choices([
         s.ateDay === s.day ? dead("Get something hot to eat", "you've eaten today") : s.cash >= hot

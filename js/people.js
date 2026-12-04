@@ -258,6 +258,7 @@ function peopleLinks(s) {
     const F = FOLKS[id], r = s.rel[id];
     if (!r) { out.push(doIt(`Get talking to ${F.name} <small>(${F.role.charAt(0).toLowerCase() + F.role.split(".")[0].slice(1)})</small>`, s => hangOut(s, id))); continue; }
     out.push(doIt(`Spend time with ${F.name} <small>(${stage(s, id).toLowerCase()})</small>`, s => hangOut(s, id)));
+    if (TEACH[id] && r.aff >= 50) out.push(doIt(`Ask ${F.name} to teach you ${SKILLS[TEACH[id]].name} <small>(+${s.partner === id ? 5 : 4})</small>`, s => learnFrom(s, id)));
     if (F.date && !r.dating && r.aff >= 45) {
       const other = Object.keys(s.rel).find(k => s.rel[k].dating);
       if (other) out.push(dead(`Ask ${F.name} out`, `you're seeing ${FOLKS[other].name}`));
@@ -268,7 +269,7 @@ function peopleLinks(s) {
       DATES.forEach((D, i) => out.push(s.cash >= D.cost ? doIt(`Date: ${D.label.toLowerCase()} <small>(${gbp(D.cost)})</small>`, s => goOnDate(s, id, i)) : dead(`Date: ${D.label.toLowerCase()}`, "need " + gbp(D.cost))));
       if (s.partner !== id && r.aff >= 85) out.push(["bunk", "capsule"].includes(s.home)
         ? dead(`Ask ${F.name} to move in`, "you need a flat or better")
-        : link(`Ask ${F.name} to move in with you`, "MovedIn", s => { s.partner = id; warm(s, id, 5); }, { cls: "gold" }));
+        : link(`Ask ${F.name} to move in with you`, "MovedIn", s => { s.partner = id; s.partnerSince = s.day; warm(s, id, 5); }, { cls: "gold" }));
       out.push(link(`End it with ${F.name}`, "Street", s => { const x = s.rel[id]; x.dating = false; x.aff = Math.min(x.aff, 30); if (s.partner === id) s.partner = null; cheer(s, -15); }, { cls: "quiet" }));
     }
   }
@@ -348,12 +349,12 @@ function makeApplicant(s, h) {
   const lvl = clamp(rnd(1, 4) + (Math.random() < 0.2 ? 2 : 0) + Math.floor(repN(s) / 40), 1, 8);
   const t = pick(STAFF_TRAIT);
   return { id: s.nextId++, name: `${pick(CREW_FIRST)} ${pick(["Okoro", "Lindqvist", "Tan", "Bakshi", "Moreau", "Kaur", "Reyes", "Haddad", "Novak", "Achebe", "Sato", "Quinn"])}`,
-    skill: staffSkill(h), lvl, trait: t[0], bonus: t[1],
+    skill: staffSkill(h), lvl, trait: t[0], bonus: t[1], morale: 60,
     wage: Math.max(5, Math.round(H.base * (0.025 * lvl + 0.004 * lvl * lvl) * t[2] * (0.9 + Math.random() * 0.2))) };
 }
 function staffBoost(s, h) {
   const m = h.mgr;
-  return (h.staff || []).filter(x => x.id !== m).reduce((n, x) => n + 0.06 * x.lvl + x.bonus, 0);
+  return (h.staff || []).filter(x => x.id !== m).reduce((n, x) => n + (0.06 * x.lvl + x.bonus) * (morale(x) < 30 ? 0.5 : morale(x) >= 80 ? 1.2 : 1), 0);
 }
 const staffWages = h => (h.staff || []).reduce((n, x) => n + x.wage, 0);
 function freshApplicants(s, h) {
@@ -385,8 +386,8 @@ Story.add("Hiring", {
     const staff = h.staff || [];
     const crewMgr = s.crew.find(c => c.job === "h" + h.id);
     const upd = fn => s => { const x = s.holdings.find(y => y.id === h.id); fn(x, s); };
-    const staffRows = staff.map(x => `<li><b>${esc(x.name)}</b>${h.mgr === x.id ? ' <span class="stamp">manager</span>' : ""} <small>${role}, ${sk} ${x.lvl}, ${gbp(x.wage)} a day. ${x.trait}</small><br>
-      ${choices([
+    const staffRows = staff.map(x => `<li><b>${esc(x.name)}</b>${h.mgr === x.id ? ' <span class="stamp">manager</span>' : ""} <small>${role}, ${sk} ${x.lvl}, ${gbp(x.wage)} a day. ${x.trait} ${cap(moraleWord(morale(x)))}.</small><br>
+      ${choices([...staffExtras(s, h, x),
         h.mgr === x.id ? link("Stop them managing", "Hiring", upd(y => { y.mgr = null; }))
           : (!crewMgr ? link("Make them manager", "Hiring", upd(y => { y.mgr = x.id; })) : null),
         link("Let them go", "Hiring", upd(y => { y.staff = y.staff.filter(z => z.id !== x.id); if (y.mgr === x.id) y.mgr = null; }), { cls: "quiet" }),
