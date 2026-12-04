@@ -1,0 +1,212 @@
+/* Sodium Lights
+ * Six colours, picked by hand under a real sodium lamp photo.
+ * No gradients pretending to be neon. If you add a colour, take one away.
+ */
+:root {
+  --ink: #15100c;      /* warm black, like wet tarmac */
+  --ink2: #211912;
+  --paper: #eadfc8;    /* old receipt */
+  --dim: #8f7f66;
+  --sodium: #f29a3a;   /* the lamp */
+  --teal: #5fa898;     /* OkLin's corporate colour, used sparingly, it should feel cold */
+  --red: #c4433b;      /* stamps and bad news */
+  --gold: #e3bf55;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--ink); }
+body {
+  margin: 0; color: var(--paper); font: 18px/1.6 var(--serif);
+  background:
+    radial-gradient(ellipse 60% 40% at 70% -10%, rgba(242,154,58,.13), transparent 70%),
+    var(--ink);
+  min-height: 100vh;
+}
+
+/* ---------- sidebar, laid out like SugarCube's UI bar ---------- */
+#ui-bar {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 15.5rem;
+  padding: 1.2rem 1.1rem; overflow-y: auto;
+  background: var(--ink2); border-right: 1px dashed #4a3b2b;
+  font: 14px/1.45 var(--mono);
+}
+#ui-bar header { display: flex; align-items: flex-end; gap: .4rem; margin-bottom: 1rem; }
+.lamp { width: 34px; height: 68px; color: var(--paper); flex: none; }
+#story-title {
+  margin: 0; font: 700 1.45rem/0.95 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--sodium); transform: rotate(-2deg); transform-origin: left bottom;
+}
+.who { font-weight: 700; margin: 0 0 .3rem; }
+.who small { font-weight: 400; color: var(--dim); }
+.when { margin: 0 0 .6rem; color: var(--sodium); }
+.nums { width: 100%; border-collapse: collapse; margin-bottom: .7rem; }
+.nums td, .nums th { padding: .05rem 0; vertical-align: top; }
+.nums td:last-child { text-align: right; }
+.nums sup { color: var(--teal); font-size: .7em; }
+.nums.wide td { padding-right: .8rem; }
+.neg { color: var(--red); }
+.skills { border-top: 1px dotted #4a3b2b; padding-top: .3rem; }
+.bar { display: block; height: 5px; background: #3a2e22; margin: 1px 0 4px; }
+.bar i { display: block; height: 100%; }
+.bar.hp i { background: var(--paper); }
+.bar.heat i { background: var(--red); }
+
+#ui-bar nav { display: grid; gap: .35rem; margin-top: 1rem; }
+#ui-bar nav .hist { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+button {
+  font: 13px var(--mono); color: var(--paper); background: transparent;
+  border: 1px solid #5a4835; padding: .35rem .5rem; cursor: pointer; text-align: left;
+}
+button:hover:not(:disabled) { border-color: var(--sodium); color: var(--sodium); }
+button:disabled { opacity: .3; cursor: default; }
+.colophon { margin-top: 1.2rem; color: var(--dim); font-size: 11px; }
+
+/* ---------- passage ---------- */
+main { margin-left: 15.5rem; padding: 2.2rem 2rem 5rem; }
+.passage { max-width: 44rem; margin: 0 auto; }
+.passage.in .body, .passage.in .pic { animation: in .28s ease-out; }
+@keyframes in { from { opacity: 0; transform: translateY(4px); } }
+
+h1, h2, h3, h4 { font-family: var(--mono); font-weight: 700; letter-spacing: .03em; }
+h2 { font-size: 1.15rem; text-transform: uppercase; color: var(--sodium); margin: 1.2rem 0 .6rem; }
+h3 { font-size: .85rem; text-transform: uppercase; color: var(--dim); margin: 1.2rem 0 .3rem; letter-spacing: .1em; }
+h4 { font-size: .95rem; margin: 0 0 .3rem; }
+h4 small { color: var(--sodium); font-weight: 400; margin-left: .4rem; }
+p { margin: 0 0 .9rem; }
+.meta, .aside { color: var(--dim); font-size: .88em; }
+.aside { display: block; margin: .1rem 0 .3rem 0; }
+.bad, li.bad { color: #e2826f; }
+.up { color: var(--gold); font-family: var(--mono); font-size: .9em; }
+.down { color: var(--red); font-family: var(--mono); font-size: .9em; }
+code { font-family: var(--mono); color: var(--teal); }
+
+/* pencil notes in the margin */
+.hand {
+  font-style: italic; color: #f0c68f; border-left: 2px solid var(--sodium);
+  padding-left: .8rem; transform: rotate(-.4deg);
+}
+
+/* ---------- links ---------- */
+a.link, .link { color: var(--sodium); cursor: pointer; text-decoration: underline dashed 1px; text-underline-offset: 3px; }
+a.link:hover { color: var(--ink); background: var(--sodium); text-decoration: none; }
+a.link small, .dead small { color: var(--dim); }
+a.link:hover small { color: var(--ink); }
+.link.dead { color: #6d5f4c; cursor: not-allowed; text-decoration: line-through 1px; }
+.link.dead small { text-decoration: none; display: inline-block; }
+.link.big { font-family: var(--mono); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.link.quiet { color: var(--dim); }
+.link.gold { color: var(--gold); font-weight: 700; }
+
+ul.choices { list-style: none; padding: 0; margin: .3rem 0 1rem; }
+ul.choices li { padding-left: 1.2rem; position: relative; margin: .25rem 0; }
+ul.choices li::before { content: "›"; position: absolute; left: .2rem; color: var(--dim); font-family: var(--mono); }
+
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 1.6rem; }
+.cols section { font-size: .95rem; }
+
+.job { border-top: 1px dashed #4a3b2b; padding: .8rem 0 .2rem; }
+.finale { border: 2px solid var(--gold); padding: .2rem 1rem; margin: 1rem 0; transform: rotate(-.3deg); }
+.finale h3 { color: var(--gold); }
+
+ul.how li, ul.report li { margin: .3rem 0; }
+ul.report { font: 15px/1.5 var(--mono); padding-left: 1.1rem; }
+.total { font-family: var(--mono); }
+
+/* dice, printed like a till receipt */
+.roll {
+  display: inline-block; font: 13px var(--mono); padding: .25rem .6rem; margin: 0 0 .8rem;
+  background: var(--paper); color: var(--ink); transform: rotate(-.6deg);
+  box-shadow: 2px 2px 0 rgba(0,0,0,.4);
+}
+.roll.bad { background: #e9c0b4; }
+
+/* rubber stamp */
+.stamp {
+  display: inline-block; font: 700 .7rem var(--mono); text-transform: uppercase; letter-spacing: .12em;
+  color: var(--red); border: 2px solid var(--red); padding: .05rem .35rem; transform: rotate(-5deg);
+  opacity: .9; margin-left: .4rem; vertical-align: middle;
+}
+.stamp.sm { font-size: .6rem; }
+.stamp.big { font-size: 1.6rem; padding: .2rem .8rem; border-width: 4px; border-style: double; color: var(--gold); border-color: var(--gold); margin: 1rem 0 0; }
+.stamp.big.red { color: var(--red); border-color: var(--red); }
+
+/* ---------- title screen ---------- */
+.title { font-size: 3.4rem; line-height: .9; text-transform: uppercase; color: var(--sodium); margin: .4rem 0 .4rem; letter-spacing: .02em; transform: rotate(-1.5deg); }
+.sub { font-family: var(--mono); color: var(--dim); font-size: .9rem; }
+
+input {
+  font: 18px var(--mono); background: transparent; color: var(--paper);
+  border: 0; border-bottom: 2px dashed var(--sodium); padding: .3rem .1rem; width: 16rem; outline: none;
+}
+
+/* ---------- photographs ----------
+ * One treatment for every photo: black-and-white, multiplied onto sodium
+ * orange, shadows pulled to warm black, a halftone screen on top, taped at
+ * a slight angle. Same scale, same grade, so they read as one set. */
+.pic { margin: 0 0 1.4rem; transform: rotate(var(--tilt, 0deg)); position: relative; }
+.pic .frame {
+  position: relative; overflow: hidden; background: var(--sodium);
+  aspect-ratio: 16 / 8; border: 6px solid var(--paper); border-bottom-width: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+}
+.pic img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  filter: grayscale(1) contrast(1.25) brightness(calc(1.05 * var(--lift, 1)));
+  mix-blend-mode: multiply;
+}
+.pic .frame::after { /* lift the blacks to tarmac, not pure black */
+  content: ""; position: absolute; inset: 0; background: #2a1b10; mix-blend-mode: lighten; pointer-events: none;
+}
+.pic .frame::before { /* halftone screen */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .28;
+  background-image: radial-gradient(circle at center, #000 0 1px, transparent 1.4px);
+  background-size: 4px 4px; mix-blend-mode: multiply;
+}
+.pic::before, .pic::after { /* tape */
+  content: ""; position: absolute; top: -9px; width: 74px; height: 20px; z-index: 2;
+  background: rgba(234,223,200,.55); box-shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+.pic::before { left: 18px; transform: rotate(-4deg); }
+.pic::after { right: 24px; transform: rotate(3deg); width: 60px; }
+.pic figcaption { font: italic 13px var(--mono); color: var(--dim); margin-top: .45rem; padding-left: .2rem; }
+
+.night .pic .frame { background: #c77a2c; }
+.ending .pic img { filter: grayscale(1) contrast(1.4) brightness(1.1); }
+
+/* ---------- dialog (looks like a ledger page) ---------- */
+#dialog { position: fixed; inset: 0; background: rgba(10,7,5,.75); display: grid; place-items: center; z-index: 10; padding: 1rem; }
+#dialog[hidden] { display: none; }
+.sheet {
+  width: min(40rem, 100%); max-height: 88vh; overflow-y: auto;
+  background: var(--paper); color: var(--ink); padding: 1rem 1.6rem 1.4rem;
+  font: 15px/1.6 var(--serif);
+  background-image: repeating-linear-gradient(transparent 0 23px, rgba(70,110,140,.18) 23px 24px),
+                    linear-gradient(90deg, transparent 2.2rem, rgba(196,67,59,.35) 2.2rem 2.3rem, transparent 2.3rem);
+  box-shadow: 0 20px 60px rgba(0,0,0,.6); transform: rotate(-.3deg);
+}
+.sheet header { display: flex; justify-content: space-between; align-items: center; }
+.sheet h2 { color: var(--ink); margin: .4rem 0; }
+.sheet h4 { margin: 1rem 0 .2rem; text-transform: uppercase; font-size: .8rem; letter-spacing: .1em; color: #5e4c37; }
+.sheet button { color: var(--ink); border-color: #9c8a6e; }
+.sheet button:hover:not(:disabled) { color: var(--red); border-color: var(--red); }
+.sheet a { color: #8a3d12; }
+.sheet .hand { color: #6b3a10; border-color: var(--red); }
+.sheet .meta { color: #6d5d47; }
+.sheet ul { padding-left: 1.2rem; margin: .2rem 0; }
+.sheet .goals li { color: #6d5d47; }
+.sheet .goals li.ready { color: var(--ink); font-weight: 700; }
+.sheet .goals li.ready::after { content: " ready"; color: var(--red); font: 700 .7rem var(--mono); text-transform: uppercase; margin-left: .3rem; }
+.saves td { padding: .3rem .5rem .3rem 0; }
+.credits li { margin: .2rem 0; font-size: .9em; }
+
+/* ---------- small screens: sidebar on top, like SugarCube's stowed bar ---------- */
+@media (max-width: 760px) {
+  #ui-bar { position: static; width: auto; border-right: 0; border-bottom: 1px dashed #4a3b2b; }
+  #ui-bar nav { grid-template-columns: repeat(3, 1fr); }
+  #ui-bar nav .hist { grid-column: 1 / -1; }
+  main { margin-left: 0; padding: 1.2rem 1rem 4rem; }
+  .cols { grid-template-columns: 1fr; }
+  .title { font-size: 2.6rem; }
+}

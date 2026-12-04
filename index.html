@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sodium Lights</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<aside id="ui-bar">
+  <header>
+    <!-- drawn by hand, coordinate by coordinate; the wobble is on purpose -->
+    <svg class="lamp" viewBox="0 0 60 120" aria-hidden="true">
+      <path d="M31 118 L30 41 Q29.5 30 37 27 L49 24.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M22 118 Q30 115.5 39 118.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M43 24 Q49 19.5 56 23.5 L54.5 27.2 Q49 25 44.5 27.6 Z" fill="currentColor"/>
+      <path d="M45.5 28.5 L35 58 M50 28 L49 61 M54 27.6 L62 55" stroke="var(--sodium)" stroke-width="1.2" opacity=".55" stroke-dasharray="2 3"/>
+    </svg>
+    <h1 id="story-title">Sodium<br>Lights</h1>
+  </header>
+  <div id="stats"></div>
+  <nav>
+    <div class="hist">
+      <button id="nav-back" title="Back">&larr;</button>
+      <button id="nav-fwd" title="Forward">&rarr;</button>
+    </div>
+    <button id="nav-ledger">Ledger</button>
+    <button id="nav-saves">Saves</button>
+    <button id="nav-credits">Credits</button>
+    <button id="nav-restart">Restart</button>
+  </nav>
+  <p class="colophon">photographs by people, see credits</p>
+</aside>
+
+<main>
+  <article id="passage" class="passage"></article>
+</main>
+
+<div id="dialog" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <header><h2 id="dlg-title"></h2><button id="dlg-close" aria-label="Close">×</button></header>
+    <div id="dlg-body"></div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/passages.js"></script>
+<script>Engine.start(INITIAL, "Start");</script>
+</body>
+</html>
