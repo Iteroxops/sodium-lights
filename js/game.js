@@ -424,6 +424,11 @@ const Dialog = {
     document.getElementById("dialog").hidden = false;
   },
   close() { document.getElementById("dialog").hidden = true; },
+  /* In-page yes/no, because browsers in frames often refuse confirm(). */
+  ask(title, text, yes, fn) {
+    Dialog.pending = fn;
+    Dialog.open(title, `<p>${text}</p><p><button data-yes="1">${yes}</button> <button id="dlg-close">Never mind</button></p>`);
+  },
 };
 
 function savesDialog() {
@@ -499,10 +504,11 @@ document.addEventListener("click", (e) => {
   else if (t.id === "nav-saves") savesDialog();
   else if (t.id === "nav-ledger") ledgerDialog();
   else if (t.id === "nav-credits") creditsDialog();
-  else if (t.id === "nav-restart") Engine.restart();
+  else if (t.id === "nav-restart") Dialog.ask("Start over?", "The autosave goes too. Saved slots stay.", "Start over", () => Engine.restart());
+  else if (t.dataset.yes) { const f = Dialog.pending; Dialog.pending = null; Dialog.close(); if (f) f(); }
   else if (t.id === "dlg-close" || t.id === "dialog") Dialog.close();
-  else if (t.dataset.save) { Save.save(t.dataset.save); savesDialog(); }
-  else if (t.dataset.load) { Save.load(t.dataset.load); Dialog.close(); }
-  else if (t.dataset.erase) { if (confirm("Erase this slot?")) { Save.erase(t.dataset.erase); savesDialog(); } }
+  else if (t.dataset.save) { if (!Save.save(t.dataset.save)) return Dialog.open("Saves", "<p>This browser won't let the game save here.</p>"); savesDialog(); }
+  else if (t.dataset.load) { const ok = Save.load(t.dataset.load); if (ok) Dialog.close(); else Dialog.open("Saves", "<p>That save is damaged.</p>"); }
+  else if (t.dataset.erase) { const slot = t.dataset.erase; Dialog.ask("Erase slot " + slot + "?", "It won't come back.", "Erase it", () => { Save.erase(slot); savesDialog(); }); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") Dialog.close(); });

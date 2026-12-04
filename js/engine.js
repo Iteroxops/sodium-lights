@@ -134,8 +134,7 @@ const Engine = {
     this.render();
   },
   restart() {
-    if (!confirm("Start over? The autosave goes too. Saved slots stay.")) return;
-    localStorage.removeItem(Save.key("auto"));
+    Save.erase("auto");
     State.history = []; State.index = -1;
     State.v = clone(this.initial);
     this.go("Start");
@@ -158,15 +157,14 @@ const Save = {
   pack() {
     return { passage: State.passage, v: State.v, at: Date.now(), day: State.v.day };
   },
-  auto() {
-    try { localStorage.setItem(this.key("auto"), JSON.stringify(this.pack())); } catch (e) {}
-  },
+  /* Storage can be missing or throw (private mode, sandboxed frames). */
+  get(k) { try { return localStorage.getItem(this.key(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(this.key(k), v); return true; } catch (e) { return false; } },
+  auto() { this.set("auto", JSON.stringify(this.pack())); },
   loadAuto() { return this.load("auto", true); },
-  save(slot) {
-    localStorage.setItem(this.key(slot), JSON.stringify(this.pack()));
-  },
+  save(slot) { return this.set(slot, JSON.stringify(this.pack())); },
   load(slot, quiet) {
-    const raw = localStorage.getItem(this.key(slot));
+    const raw = this.get(slot);
     if (!raw) return false;
     try {
       const d = JSON.parse(raw);
@@ -175,16 +173,15 @@ const Save = {
       Engine.go(d.passage, { noAuto: quiet });
       return true;
     } catch (e) {
-      if (!quiet) alert("That save is damaged.");
       return false;
     }
   },
   info(slot) {
-    const raw = localStorage.getItem(this.key(slot));
+    const raw = this.get(slot);
     if (!raw) return null;
     try { return JSON.parse(raw); } catch (e) { return null; }
   },
-  erase(slot) { localStorage.removeItem(this.key(slot)); },
+  erase(slot) { try { localStorage.removeItem(this.key(slot)); } catch (e) {} },
 };
 
 /* ---------- pictures ---------- */
