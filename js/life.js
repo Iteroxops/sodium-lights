@@ -171,6 +171,7 @@ Story.add("Shop", {
       Your larder: ${larder(s, "food")} meals, ${larder(s, "drink")} drinks.</p>
       <h3>Food</h3><ul class="choices">${["noodles", "rice", "fresh"].map(row).join("")}</ul>
       <h3>Drink</h3><ul class="choices">${["water", "tea", "beer"].map(row).join("")}</ul>
+      <h3>First aid</h3><ul class="choices"><li>${buy("pills", 1, "Painkillers and plasters")} <small>you have ${have(s, "pills")}</small> <span class="aside">${ITEMS.pills.desc}</span></li></ul>
       <h3>To pass the time</h3><ul class="choices">
         <li>${buy("book", 1, "A paperback")} <small>you have ${have(s, "book")}</small> <span class="aside">${ITEMS.book.desc}</span></li>
         ${["radio", "tv", "console"].map(gear).join("")}</ul>

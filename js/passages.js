@@ -81,6 +81,8 @@ Story.add("Arrival", {
       <li>Your <b>police file</b> grows when you deal. The Civic Police are bent: friends, a gang or a bodyguard keep them off you. Nobody else will.</li>
       <li>Your <b>Bag</b> holds what you carry. <b>Who's Who</b> fills in as you meet people.</li>
       <li>Varn is seven districts. You start in the Sump. Better districts open up as your name grows: they pay more, and they watch you closer. Take the tram.</li>
+      <li><b>Health</b> comes back when you sleep (more in a better home), a little every night if you eat well, and fast at Doc Sorrel's clinic for money. Painkillers and med kits work from your Bag.</li>
+      <li>Want honest money? The <b>Labour Exchange</b> has real jobs, paid by the shift. And get to know people: friends lift your mood, and some of them you could fall for.</li>
       <li>You're a person, so you need to <b>eat, drink and have a life</b>. You eat and drink every night from what you've bought at the corner shop. Bills come due once a week. Your <b>mood</b> sinks unless you do something you enjoy.</li>
       <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
@@ -513,11 +515,11 @@ Story.add("Holdings", {
       const m = manager(s, h);
       const run = canRun(s, h);
       const up = Math.round(H.cost * h.level * 0.8);
-      const est = Math.round(holdingTake(s, h) - H.base * 0.15 * h.level);
+      const est = Math.round(holdingTake(s, h) - H.base * 0.15 * h.level - staffWages(h));
       return `<div class="job"><h4>${H.name}${h.level > 1 ? " · level " + h.level : ""} ${h.dirty ? '<span class="stamp">dirty</span>' : ""}${h.front ? '<span class="stamp">front</span>' : ""}</h4>
         <p class="meta">${run ? `Clearing about ${gbp(est)} a day.` : `<span class="bad">Nobody here can run it. Needs ${SKILLS[H.need[0]].name} ${H.need[1]}.</span>`}
         ${h.closed ? ` <span class="bad">Shut for ${h.closed} more day(s).</span>` : ""}
-        Managed by ${m ? esc(m.name) : "nobody (you drop by when you can, so it runs at 60%)"}.</p>
+        Managed by ${m ? esc(m.name) : "nobody (you drop by when you can, so it runs at 60%)"}. ${(h.staff || []).length} staff.</p>
         ${choices([
           h.level < 3 ? (s.cash >= up ? link(`Expand it (${gbp(up)})`, "Holdings", s => { s.cash -= up; s.holdings.find(x => x.id === h.id).level++; rep(s, 1); })
                                        : dead("Expand", "need " + gbp(up))) : null,
@@ -526,7 +528,9 @@ Story.add("Holdings", {
           link(h.front ? "Stop using it as a drug front" : `Use it as a front for drugs <small>(sells up to ${frontCap(s, h)} units a night from your stock)</small>`, "Holdings",
             s => { const x = s.holdings.find(x => x.id === h.id); x.front = !x.front; }),
           ...(["clinic", "works"].includes(h.type) ? cookLinks(s) : []),
-          m ? link(`Take ${esc(m.name)} off it`, "Holdings", s => { s.crew.find(c => c.id === m.id).job = "idle"; }) : null,
+          hiringLink(h),
+          canRunYourself(s, h) ? doIt("Run it yourself today", s => workOwn(s, h)) : null,
+          m ? link(`Take ${esc(m.name)} off it`, "Holdings", s => { const c = s.crew.find(c => c.id === m.id); if (c) c.job = "idle"; else s.holdings.find(x => x.id === h.id).mgr = null; }) : null,
           ...(!m ? idle.map(c => link(`Put ${esc(c.name)} in charge <small>(${SKILLS[c.skill].name} ${c.lvl})</small>`, "Holdings",
             s => { s.crew.find(x => x.id === c.id).job = "h" + h.id; })) : []),
           link(`Sell it <small>(${gbp(H.cost * (0.4 + 0.2 * h.level))})</small>`, "Holdings", s => {
@@ -886,8 +890,8 @@ Story.add("Ev_inspector", {
 Story.add("Ev_friend", {
   img: "food",
   render: () => evPage("An old friend", `<p>Tamsin from the old block finds you at a noodle cart. She looks thin. Her kid needs a lung filter, the good kind, and she's £200 short.</p>`, [
-    evDo("Give her the £200", s => { s.cash -= 200; s.flags.friend = "lent"; rep(s, 1); conscience(s, 4); say(s, `<p>She cries a little, which embarrasses you both. She says she'll pay you back. People always say that.</p>`); }),
-    evDo("Say you can't", s => { s.flags.friend = "refused"; conscience(s, -2); say(s, `<p>She nods like she expected it. You buy her noodles. It's not the same.</p>`); }),
+    evDo("Give her the £200", s => { s.cash -= 200; s.flags.friend = "lent"; rep(s, 1); conscience(s, 4); warm(s, "tamsin", 20); say(s, `<p>She cries a little, which embarrasses you both. She says she'll pay you back. People always say that.</p>`); }),
+    evDo("Say you can't", s => { s.flags.friend = "refused"; conscience(s, -2); warm(s, "tamsin", 5); say(s, `<p>She nods like she expected it. You buy her noodles. It's not the same.</p>`); }),
   ]),
 });
 
@@ -1274,7 +1278,7 @@ Story.add("Ending", {
       ${s.day} day${s.day === 1 ? "" : "s"}. Earned ${gbp(s.earned)}. Worth ${gbp(netWorth(s))} at the end.
       ${s.holdings.length} businesses, ${s.crew.length} crew, ${s.chrome.length} pieces of chrome.
       ${s.deaths ? `${s.deaths} ${s.deaths === 1 ? "person" : "people"} died on your product.` : ""} ${s.given ? `Gave away ${gbp(s.given)}.` : ""}</p>
-      <p class="hand">${MORAL_CODA[moralKey(s)]}</p></div>
+      <p class="hand">${MORAL_CODA[moralKey(s)]}${s.partner && FOLKS[s.partner] ? ` ${FOLKS[s.partner].name} was with you, all the way to the end.` : ""}</p></div>
       ${choices([link("Start a new life", "Start", s => { Object.assign(s, clone(INITIAL)); }, { cls: "big" })])}
       <p class="meta">There are thirteen ways to the top and more than fifteen ways to the bottom. People will remember which one you took.</p>`;
   },

@@ -86,6 +86,7 @@ function protectedBy(s) {
   if (s.fac.police.rank >= 1) return "the police";
   if (s.fac.tally.rank >= 1) return "the Tallymen";
   if (s.crew.some(c => c.job === "guard")) return "your crew";
+  if (isFriend(s, "lamb")) return "Big Lamb and his friends from the pit";
   if (repN(s) >= 50) return "your name";
   return null;
 }
@@ -213,7 +214,7 @@ function next(s) { return dayOver(s) ? "Nightfall" : s.back || "Street"; }
 
 /* ---------- holdings ---------- */
 function holdingNeed(h) { return HOLDINGS[h.type].need; }
-function manager(s, h) { return s.crew.find(c => c.job === "h" + h.id); }
+function manager(s, h) { return s.crew.find(c => c.job === "h" + h.id) || (h.mgr && (h.staff || []).find(x => x.id === h.mgr)) || null; }
 
 function canRun(s, h) {
   const need = holdingNeed(h);
@@ -229,7 +230,9 @@ function holdingTake(s, h) {
   const m = manager(s, h);
   let mult = 0.6;
   if (m) mult = 1 + (m.skill === (H.need ? H.need[0] : "cunning") ? 0.08 : 0.04) * m.lvl;
-  return H.base * (1 + 0.5 * (h.level - 1)) * mult * (h.dirty ? 1.7 : 1);
+  if (h.worked === s.day) mult = Math.max(mult, 1) + 0.3;          // you ran it yourself today
+  mult += staffBoost(s, h);                                        // people.js
+  return H.base * (1 + 0.5 * (h.level - 1)) * Math.max(0.3, mult) * (h.dirty ? 1.7 : 1);
 }
 
 function buyHolding(s, type) {
@@ -374,9 +377,9 @@ function endOfDay(s) {
     if (h.closed > 0) { h.closed--; R.push(["line", `${name}: shut by the inspectors. ${h.closed ? h.closed + " more day(s)." : "Opens tomorrow."}`]); continue; }
     if (!canRun(s, h)) { R.push(["bad", `${name}: nobody who knows how to run it. Made nothing.`]); continue; }
     const take = Math.round(holdingTake(s, h) * (0.8 + Math.random() * 0.4));
-    const upkeep = Math.round(HOLDINGS[h.type].base * 0.15 * h.level);
-    gross += take - upkeep;
-    R.push(["line", `${name}${h.level > 1 ? " (level " + h.level + ")" : ""}: took ${gbp(take)}, cost ${gbp(upkeep)} to keep running.`]);
+    const upkeep = Math.round(HOLDINGS[h.type].base * 0.15 * h.level), wages = staffWages(h);
+    gross += take - upkeep - wages;
+    R.push(["line", `${name}${h.level > 1 ? " (level " + h.level + ")" : ""}: took ${gbp(take)}, cost ${gbp(upkeep)} to keep running${wages ? ` and ${gbp(wages)} in staff wages` : ""}.${h.worked === s.day ? " You ran it yourself today." : ""}`]);
     if (h.front) {
       const [m, line] = frontSales(s, h);
       if (m && s.fac.tally.rank < 3) {
@@ -443,6 +446,7 @@ function endOfDay(s) {
   // careers, habits, consequences (city.js)
   nightlyCity(s, R);
   nightlyLiving(s, R);
+  nightlyPeople(s, R);
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);
@@ -558,6 +562,8 @@ function drawSidebar() {
       <tr><td>Drink</td><td class="${!larder(s, "drink") && !["flat", "loft", "penthouse"].includes(s.home) ? "neg" : ""}">${larder(s, "drink")}</td></tr>
       ${s.arrears ? `<tr><td>Bills</td><td class="neg">${gbp(s.arrears)} owed</td></tr>` : billDue(s) <= 2 && BILLS[s.home] ? `<tr><td>Bills</td><td>${gbp(BILLS[s.home])} in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}</td></tr>` : ""}
       ${s.career ? `<tr><td>Job</td><td>${CAREERS[s.career].name}</td></tr>` : ""}
+      ${s.work ? `<tr><td>Work</td><td>${workTitle(s)}</td></tr>` : ""}
+      ${s.partner ? `<tr><td>Partner</td><td>${FOLKS[s.partner].name}</td></tr>` : ""}
       ${s.case >= 1 ? `<tr><td>Police file</td><td>${Math.round(s.case)}</td></tr><tr><td colspan="2">${bar(s.case, 100, "case")}</td></tr>` : ""}
       ${drugUnits(s) ? `<tr><td>Stock</td><td>${drugUnits(s)} units</td></tr>` : ""}
     </table>
@@ -566,6 +572,7 @@ function drawSidebar() {
   const n = Object.keys(s.met || {}).length;
   who.hidden = !n;
   who.textContent = "Who's Who" + (s.whoNew ? ` (${s.whoNew} new)` : "");
+  document.getElementById("nav-people").hidden = !Object.keys(s.rel || {}).length;
   document.getElementById("nav-back").disabled = State.index <= 0;
   document.getElementById("nav-fwd").disabled = State.index >= State.history.length - 1;
 }
@@ -620,7 +627,9 @@ function ledgerDialog() {
     <h4>Chrome</h4><p>${chrome}</p>
     <h4>Conscience</h4><p>People call you <b>${moralLabel(s).toLowerCase()}</b> (${Math.round(s.moral)} on a scale from -100 to 100).${s.deaths ? ` <span class="neg">${s.deaths} ${s.deaths === 1 ? "person has" : "people have"} died on drugs you sold.</span>` : ""}${s.given ? ` You've given away ${gbp(s.given)}.` : ""}${s.addict >= 10 ? ` Your habit is at ${Math.round(s.addict)}.` : ""}</p>
     <h4>Getting by</h4><p>Mood: <b>${moodLabel(s).toLowerCase()}</b> (${Math.round(s.fun)} of 100). Larder: ${larder(s, "food")} meals and ${larder(s, "drink")} drinks.
-      Bills: ${gbp(BILLS[s.home] || 0)} a week, next due in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}.${s.arrears ? ` <span class="neg">${gbp(s.arrears)} overdue: power and water cut off.</span>` : ""}${s.hunger ? ` <span class="neg">Hungry.</span>` : ""}</p>
+      Bills: ${gbp(BILLS[s.home] || 0)} a week, next due in ${billDue(s)} day${billDue(s) > 1 ? "s" : ""}.${s.arrears ? ` <span class="neg">${gbp(s.arrears)} overdue: power and water cut off.</span>` : ""}${s.hunger ? ` <span class="neg">Hungry.</span>` : ""}
+      ${s.work ? `Work: ${workTitle(s).toLowerCase()}, ${WORK[s.work.id].name.toLowerCase()}, ${gbp(workPay(s))} a shift.` : "No regular job."}
+      ${friends(s).length ? `Friends: ${friends(s).map(id => FOLKS[id].name).join(", ")}.` : ""}${s.partner ? ` You live with ${FOLKS[s.partner].name}.` : ""}</p>
     <h4>The law</h4><p>Your police file: <b>${Math.round(s.case)}</b> of 100.${protectedBy(s) ? ` On the street, ${protectedBy(s)} keep the uniforms off you.` : " Nobody is protecting you on the street."}${s.busts ? ` Busted ${s.busts} time${s.busts > 1 ? "s" : ""}.` : ""}</p>
     <h4>The way up</h4>
     <ul class="goals">
@@ -666,6 +675,7 @@ function useItem(id) {
   if (ITEMS[id].kind === "drug") return useDrug(id);
   take(s, id, 1);
   let msg = "";
+  if (id === "pills") { heal(s, 12); msg = "Two painkillers, a strip of plasters and a lie-down. +12 health."; }
   if (id === "book") { cheer(s, 12); msg = pick(["A detective, a dead councillor, a twist you saw coming and enjoyed anyway.", "A romance on a riverboat. You read it in one go and don't tell anyone.", "A history of Varn before the flood. There were beaches."]) + " (+12 mood)"; }
   if (id === "medkit") { heal(s, 25); msg = "You staple yourself back together. +25 health."; }
   if (id === "burner") { addCase(s, -6); heat(s, -3); msg = "You make three calls, then drop it off the tram bridge. Your file gets a little thinner."; }
@@ -748,6 +758,7 @@ document.addEventListener("click", (e) => {
   else if (t.id === "nav-credits") creditsDialog();
   else if (t.id === "nav-bag") bagDialog();
   else if (t.id === "nav-who") whoDialog();
+  else if (t.id === "nav-people") peopleDialog();
   else if (t.dataset.imgFolder) { Pics.setFolder(t.dataset.imgFolder); settingsDialog(); }
   else if (t.dataset.use) useItem(t.dataset.use);
   else if (t.id === "nav-restart") Dialog.ask("Start over?", "The autosave goes too. Saved slots stay.", "Start over", () => Engine.restart());

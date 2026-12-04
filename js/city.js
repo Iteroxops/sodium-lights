@@ -120,7 +120,7 @@ function runJob(s, id) {
     say(s, r.line); ok = r.ok; margin = r.margin;
   }
   if (ok) {
-    const pay = Math.round(rnd(J.pay[0], J.pay[1]) * (1 + Math.max(0, margin) * 0.05));
+    const pay = Math.round(rnd(J.pay[0], J.pay[1]) * (1 + Math.max(0, margin) * 0.05) * (id === "smuggle" && isFriend(s, "rook") ? 1.4 : 1));
     if (pay) money(s, pay);
     heat(s, J.heat || 0);
     if (J.case) addCase(s, J.case);
@@ -381,7 +381,7 @@ Story.add("Street", {
     const R = REGIONS[s.loc] || REGIONS.sump;
     const g = goals(s);
     const finales = FINALE_LINKS.filter(f => g[f[0]]).map(f => link(f[1], f[2], null, { cls: "gold" }));
-    const career = careerLinks(s);
+    const career = careerLinks(s).concat(workLinks(s));
     return `
     <h2>${R.name}</h2>
     <p>${R.text[Math.min(s.slot, 2)]} <span class="react">${REACTIONS[moralKey(s)][s.day % 2]}</span></p>
@@ -393,12 +393,12 @@ Story.add("Street", {
       ...R.places.map(p => link(PLACE_LINK[p], p)),
       s.crew.length ? link(`Your crew (${s.crew.length})`, "Crew") : null,
       s.holdings.length ? link(`Your businesses (${s.holdings.length})`, "Holdings") : null,
-    ])}
+    ])}${peopleLinks(s)}
     <h3>Move</h3>${choices([link("Take the tram somewhere else", "Tram")])}</section>
     <section><h3>Yourself</h3>${choices([
-      doIt("Go home and sleep it off", restAct),
+      doIt(`Go home and sleep it off <small>(+${HOMES[s.home].rest} health)</small>`, restAct),
       s.heat >= 20 ? doIt("Lie low for a while", lieLow, { title: "Heat down, nothing earned" }) : null,
-    ])}${lifeLinks(s)}</section>
+    ])}${s.health < 45 ? `<p class="meta">You're hurt. Sleep heals more in a better home. Doc Sorrel in the Sump patches you up for money. Painkillers (corner shop), med kits (the flyover) and Drift work from your Bag. Good food helps a little every night.</p>` : ""}${lifeLinks(s)}</section>
     </div>
     ${choices([
       link("Call it a day", "Nightfall", endOfDay, { cls: "quiet" }),
@@ -413,13 +413,13 @@ Story.add("Tram", {
     const list = Object.keys(REGIONS).filter(k => k !== s.loc).map(k => {
       const R = REGIONS[k];
       const why = R.access(s);
-      const fare = R.fare || 1;
+      const fare = (s.work && s.work.id === "tram") || isFriend(s, "niko") ? 0 : R.fare || 1;
       if (why) {
         if (k === "glassline" && have(s, "fakeid")) return link(`${R.name} <small>(use your fake ID at the checkpoint)</small>`, "Street", s => { take(s, "fakeid", 1); s.loc = k; s.cash -= fare; });
         return dead(R.name, why);
       }
       if (s.cash < fare) return dead(R.name, "you can't afford the fare");
-      return link(`${R.name} <small>(${gbp(fare)})</small>`, "Street", s => { s.cash -= fare; s.loc = k; });
+      return link(`${R.name} <small>(${fare ? gbp(fare) : "free"})</small>`, "Street", s => { s.cash -= fare; s.loc = k; });
     });
     return `<h2>The tram</h2>
       <p>The trams run on OkLin power, on OkLin rails, past OkLin billboards. They're the one thing in Varn that's always on time.
@@ -673,7 +673,7 @@ EVENTS.push(
   { p: "Ev_craving", cond: s => s.addict >= 40 && !DRUGS.some(d => have(s, d)) },
   { p: "Ev_party", cond: s => repN(s) >= 20 || s.loc === "lantern" },
   { p: "Ev_crewOffer", cond: s => s.crew.length > 0 && s.moral <= 10 },
-  { p: "Ev_thanks", cond: s => s.moral >= 40 },
+  { p: "Ev_thanks", cond: s => s.moral >= 40 || isFriend(s, "tamsin") },
   { p: "Ev_spit", cond: s => s.moral <= -40 },
   { p: "Ev_drown", cond: s => s.home === "bunk" && !s.flags.pumpsFree && s.health < 50 },
 );

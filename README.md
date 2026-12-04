@@ -30,6 +30,16 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
   water get cut off if you don't pay. Your mood sinks unless you treat yourself: a canal walk,
   pachinko, the pictures, karaoke, a club night, the opera, a TV at home. Go hungry or get
   miserable and everything gets harder.
+- **Honest work**: the Labour Exchange has real jobs paid by the shift: Mrs Wu's shop, a
+  noodle bar, Doc Sorrel's clinic, the docks, the trams, a casino, the Varn Courier, the
+  Assembly, OkLin engineering. Turn up and get promoted; miss three days and you're fired.
+- **People**: make friends and date. Tamsin, Big Lamb, Hollis, Niko, Ines, Rafe, Wren,
+  Celeste and Rook each live in a district, care about different things (kindness, money,
+  charm, an edge), drift if you ignore them, and each gives something back. Fall for one,
+  take them on dates, move in together.
+- **Run your businesses**: work a shift at your own place to boost the night's take, and hire
+  staff from a page of applicants, each with a skill, a wage and a habit. Promote one to
+  manager.
 - **Careers**: sign up as a (bent or honest) constable, or join OkLin's Special Projects as a
   field agent, and get paid every night.
 - **Thirteen ways to the top**: CEO, crime boss, revolution, Speaker of the city, hacker god,
@@ -64,6 +74,7 @@ js/game.js          rules: skill checks, the nightly money cycle, events, ending
 js/passages.js      the story, one Story.add() per passage
 js/city.js          districts, the tram, morality, cutting, addiction, careers, new endings
 js/life.js          food, drink, weekly bills, mood and ways to unwind
+js/people.js        real jobs, friends and dating, business staff and hiring
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)
