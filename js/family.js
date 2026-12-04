@@ -214,7 +214,7 @@ Story.add("Quest", {
       const tag = [o.cost && gbp(o.cost), o.check && `${SKILLS[o.check[0]].name}, need ${o.check[1]}`].filter(Boolean).join(", ");
       return dayOver(s) ? dead(o.label, "too late today") : doIt(`${o.label}${tag ? ` <small>(${tag})</small>` : ""}`, s => doQuest(s, id, i));
     });
-    return `<h2>${Q.title}: ${st.name}</h2><p>${st.text}</p>${choices(opts)}${choices([link("Not now", "Street")])}`;
+    return `<h2>${Q.title}: ${st.name}</h2><p>${st.text}</p>${choices(opts)}${choices([link("Not now", s.back || "Street")])}`;
   },
 });
 const _peopleLinks = peopleLinks;

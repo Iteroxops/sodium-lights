@@ -267,3 +267,23 @@ input {
 .tune-list li.tune { display: block; }
 .tune input[type=range] { width: 100%; accent-color: var(--sodium); }
 .stat-edit input { width: 7rem; font: inherit; }
+
+/* ---------- the street as tiles: places and people ---------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: .55rem; margin: .4rem 0 1.2rem; }
+a.tile, .tile {
+  position: relative; display: block; padding: .55rem .7rem .6rem; text-decoration: none;
+  border: 1px solid #4a3b2b; background: var(--ink2); color: var(--paper); line-height: 1.25;
+}
+a.tile b { display: block; color: var(--sodium); font-weight: 600; font-size: .98rem; }
+.tile small { display: block; margin-top: .2rem; color: var(--dim); font: 12px/1.35 var(--mono); }
+a.tile:hover { background: var(--sodium); border-color: var(--sodium); }
+a.tile:hover b, a.tile:hover small { color: var(--ink); }
+a.tile.own { border-color: var(--teal); }
+.tile.dead { cursor: not-allowed; opacity: .55; }
+.tile .badge {
+  position: absolute; top: -.45rem; right: -.35rem; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+  background: var(--gold); color: var(--ink); font: 700 12px/1.2rem var(--mono); text-align: center; font-style: normal;
+}
+.tile small.new { display: inline; margin-left: .3rem; color: var(--gold); }
+ul.choices.row { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; border-top: 1px dashed #4a3b2b; padding-top: .8rem; }
+ul.choices.row li { margin: 0; }

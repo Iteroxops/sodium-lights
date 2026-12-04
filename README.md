@@ -15,6 +15,8 @@ pounds and nowhere to sleep. Then you climb any way you like.
 - **Difficulty sliders** in Settings (checks, income, takings, prices, learning, police, heat),
   set harder by default, with a Classic preset, plus a stat editor for testing.
 
+- **A street you can read**: each district shows its places and people as tiles. Click a
+  building or a person to see everything you can do there, and come back to them after.
 - **Earn** with street work, scams, hacking or pit fights.
 - **Own** noodle carts, pawn counters, clinics, clubs, data dens, tenement blocks, a tower floor.
   Run them clean or dirty.
@@ -124,6 +126,7 @@ js/home.js          your home, partner, crew and staff interactions, training, m
 js/world.js         perks, the phone, districts, weather, the Courier, the rival, charts
 js/family.js        friends' stories, pets, children and legacy, vehicles, business identity
 js/start.js         the amnesia start, sleeping rough, landlords, licences, the pit card
+js/layout.js        the street as tiles: places, people, and their own pages
 js/tuning.js        difficulty sliders, the stat editor, 0-100 labels, old-save migration
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
