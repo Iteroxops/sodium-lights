@@ -243,3 +243,22 @@ input {
 .journal li { padding: .15rem 0; border-bottom: 1px dotted #b5a385; }
 .journal small { display: inline-block; min-width: 4.2rem; color: #6d5d47; font-family: var(--mono); }
 .report .mile { color: var(--gold); text-transform: uppercase; font: 700 .75rem var(--mono); letter-spacing: .05em; }
+
+/* world.js and family.js */
+.wx { margin-top: -.4rem; }
+.phone li.new b { color: var(--red); }
+.chart { margin: .4rem 0 .8rem; }
+.chart p { margin: 0 0 .15rem; }
+.chart small { font-family: var(--mono); color: #6d5d47; }
+.chart svg { display: block; overflow: visible; }
+.chart svg { max-width: 100%; }
+.chart polyline { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.chart ellipse { fill: var(--ink); stroke: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.chart line.base { stroke: #b5a385; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart line.zero { stroke: var(--red); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.chart .hit rect { fill: transparent; }
+.chart .hit rect:hover { fill: rgba(21,16,12,.08); }
+.courier { border: 1px solid #b5a385; padding: .6rem .9rem; margin: .6rem 0; }
+.courier .masthead { font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-align: center; margin: 0; border-bottom: 3px double currentColor; }
+.courier h4 { margin: .8rem 0 .2rem; letter-spacing: .04em; }
+.courier p { margin: .1rem 0; }

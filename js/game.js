@@ -373,7 +373,7 @@ function endOfDay(s) {
   // holdings
   let gross = 0;
   for (const h of s.holdings) {
-    const name = HOLDINGS[h.type].name;
+    const name = bizName(h);
     if (h.closed > 0) { h.closed--; R.push(["line", `${name}: shut by the inspectors. ${h.closed ? h.closed + " more day(s)." : "Opens tomorrow."}`]); continue; }
     if (!canRun(s, h)) { R.push(["bad", `${name}: nobody who knows how to run it. Made nothing.`]); continue; }
     const take = Math.round(holdingTake(s, h) * (0.8 + Math.random() * 0.4));
@@ -448,6 +448,8 @@ function endOfDay(s) {
   nightlyLiving(s, R);
   nightlyPeople(s, R);
   nightlyHome(s, R);
+  nightlyWorld(s, R);    // world.js
+  nightlyFamily(s, R);   // family.js
 
   // heat cools, the file gathers dust
   const cool = 5 + (s.fac.assembly.rank >= 2 ? 2 : 0) + (s.fac.corp.rank >= 2 ? 1 : 0) + (s.fac.police.rank >= 2 ? 2 : 0);

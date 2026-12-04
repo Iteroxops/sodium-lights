@@ -48,6 +48,30 @@ bunk in the flooded bottom of Varn, a city run by one company, and climb any way
   shop, and weekly memberships (a boxing gym, the library, chess, drama) that train you nightly.
 - **Your crew and staff are people**: have a word, pay for training, give bonuses and raises,
   send staff on courses. Staff have morale and quit if you ignore them.
+- **Perks**: every skill unlocks a perk at 5 and another at 10. Take less damage, dodge the
+  police, win people over faster, cook cleaner, talk your way out of any stop.
+- **A phone**: friends invite you out, your partner texts, crew complain about money, and
+  Sergeant Kipp tips you off before a raid if you've kept him sweet.
+- **Known in every district**: everything you do somewhere makes you better known there.
+  Regulars get cheaper shops, then fewer police stops, then better pay.
+- **Seasons and weather**: dry season, monsoon, heat and fog, 28 days each. Storms flood the
+  Sump, heatwaves make the police touchy, fog hides you, and Lantern Night every two weeks
+  doubles your fun and fills your businesses.
+- **The Courier**: a weekly paper that reports what you did, slanted by its owner. Buy it and
+  it slants your way.
+- **A rival**: someone you grew up with, rising as fast as you. They open next door, poach your
+  crew, and end up on a roof with you, deciding whether you're partners or worse.
+- **Friends' stories**: three-part stories for Wren, Celeste, Rook, Big Lamb, Tamsin and Niko,
+  each with a reward: a pirate radio, an OkLin insider, a boat out of town, a poetry book,
+  a scholarship, a tram line.
+- **Pets, children and what you leave behind**: a cat from the soup kitchen, a dog from the dock
+  kennels. Start a family, and when your story ends, carry on as your child with part of what
+  you left them. The Ledger keeps a family history.
+- **Wheels**: a moped or a car from Marta's garage. Free travel, better courier pay, driving
+  jobs, and the police can impound it.
+- **Businesses with a face**: name them, put up a sign, do the place up, build regulars, and
+  read the Courier's review.
+- **Charts**: worth, mood and health, night by night, in the Ledger.
 - **Milestones**: a journal in the Ledger of 32 moments, from your first £100 to your wedding.
 - **Careers**: sign up as a (bent or honest) constable, or join OkLin's Special Projects as a
   field agent, and get paid every night.
@@ -85,6 +109,8 @@ js/city.js          districts, the tram, morality, cutting, addiction, careers, 
 js/life.js          food, drink, weekly bills, mood and ways to unwind
 js/people.js        real jobs, friends and dating, business staff and hiring
 js/home.js          your home, partner, crew and staff interactions, training, milestones
+js/world.js         perks, the phone, districts, weather, the Courier, the rival, charts
+js/family.js        friends' stories, pets, children and legacy, vehicles, business identity
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py
 STYLE.md            design and writing rules (the "anti-AI" brief)

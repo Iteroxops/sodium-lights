@@ -85,6 +85,7 @@ Story.add("Arrival", {
       <li>Want honest money? The <b>Labour Exchange</b> has real jobs, paid by the shift. And get to know people: friends lift your mood, and some of them you could fall for.</li>
       <li><b>Go home</b> from any street to sleep, cook, study, furnish the place, and spend time with whoever lives there. The <b>Ledger</b> keeps a journal of your milestones.</li>
       <li>You're a person, so you need to <b>eat, drink and have a life</b>. You eat and drink every night from what you've bought at the corner shop. Bills come due once a week. Your <b>mood</b> sinks unless you do something you enjoy.</li>
+      <li>Skills unlock <b>perks</b> at 5 and 10. People text you: check your <b>Phone</b>. The weather and the seasons change what's smart to do, and the <b>Courier</b> comes out every week with whatever it thinks of you.</li>
       <li>People notice how you treat them. Be cruel or kind and the city treats you back the same way. Whatever you sell, someone takes, and they can die of it.</li>
     </ul>
     <p>Above you somebody is frying onions. Below you, the water is a foot higher than it was yesterday.</p>
@@ -517,7 +518,7 @@ Story.add("Holdings", {
       const run = canRun(s, h);
       const up = Math.round(H.cost * h.level * 0.8);
       const est = Math.round(holdingTake(s, h) - H.base * 0.15 * h.level - staffWages(h));
-      return `<div class="job"><h4>${H.name}${h.level > 1 ? " · level " + h.level : ""} ${h.dirty ? '<span class="stamp">dirty</span>' : ""}${h.front ? '<span class="stamp">front</span>' : ""}</h4>
+      return `<div class="job"><h4>${h.name ? `${bizName(h)} <small>(${H.name.toLowerCase()})</small>` : H.name}${h.level > 1 ? " · level " + h.level : ""} ${h.dirty ? '<span class="stamp">dirty</span>' : ""}${h.front ? '<span class="stamp">front</span>' : ""}</h4>
         <p class="meta">${run ? `Clearing about ${gbp(est)} a day.` : `<span class="bad">Nobody here can run it. Needs ${SKILLS[H.need[0]].name} ${H.need[1]}.</span>`}
         ${h.closed ? ` <span class="bad">Shut for ${h.closed} more day(s).</span>` : ""}
         Managed by ${m ? esc(m.name) : "nobody (you drop by when you can, so it runs at 60%)"}. ${(h.staff || []).length} staff.</p>
@@ -529,6 +530,7 @@ Story.add("Holdings", {
           link(h.front ? "Stop using it as a drug front" : `Use it as a front for drugs <small>(sells up to ${frontCap(s, h)} units a night from your stock)</small>`, "Holdings",
             s => { const x = s.holdings.find(x => x.id === h.id); x.front = !x.front; }),
           ...(["clinic", "works"].includes(h.type) ? cookLinks(s) : []),
+          link(`Make it yours <small>(name, look, ${h.regulars || 0} regulars)</small>`, "BizStyle", s => { s.sel = h.id; }),
           hiringLink(h),
           canRunYourself(s, h) ? doIt("Run it yourself today", s => workOwn(s, h)) : null,
           m ? link(`Take ${esc(m.name)} off it`, "Holdings", s => { const c = s.crew.find(c => c.id === m.id); if (c) c.job = "idle"; else s.holdings.find(x => x.id === h.id).mgr = null; }) : null,
