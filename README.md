@@ -20,6 +20,12 @@ pounds and nowhere to sleep. Then you climb any way you like.
 - **More nights and more city**: two dozen extra night events (a fire next door, a stray dog, the
   three o'clock tram, bailiffs across the hall), short scenes on the tram, things you overhear in
   every district, and mornings that change with your home and the season.
+- **Neighbours who come back**: help Mrs Petrakis, stand up to the bailiffs with Ada Okafor, or
+  fix Danny Hua's arm, and they turn up again over the weeks. Two of them can join your crew.
+- **A notebook**: what's urgent, what errands are open, who to see, and how close you are to
+  each ending, with a hint for the next step. Plus a map of Varn with the tram lines.
+- **Finales in three moves**: each ending is a short run of moves. Win two of three.
+- **Rain on the windows**: an optional rain sound (Settings), louder in a storm.
 - **Earn** with street work, scams, hacking or pit fights.
 - **Own** noodle carts, pawn counters, clinics, clubs, data dens, tenement blocks, a tower floor.
   Run them clean or dirty.
@@ -112,6 +118,8 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. (Opening `index.html` directly mostly works too; only the
 credits list needs a server.) Progress autosaves in your browser; three save slots are in the sidebar.
+To move a game to another computer, open Saves and copy the save code (or download it as a file),
+then paste or upload it on the other machine.
 
 ## Layout
 
@@ -131,6 +139,8 @@ js/family.js        friends' stories, pets, children and legacy, vehicles, busin
 js/start.js         the amnesia start, sleeping rough, landlords, licences, the pit card
 js/layout.js        the street as tiles: places, people, and their own pages
 js/events.js        more night events, tram scenes, overheard lines, new photos for places and weather
+js/extras.js        save codes, the notebook, the map, the rain sound, the Drowned Lamp split
+js/story.js         recurring neighbours and event pacing
 js/tuning.js        difficulty sliders, the stat editor, 0-100 labels, old-save migration
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py

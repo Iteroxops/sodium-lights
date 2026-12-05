@@ -1177,23 +1177,43 @@ Story.add("Retire", {
 
 /* ============ finales ============ */
 
+/* A finale is three moves, each a different way in. Two of them have to go your way.
+ * Once the first move is made there's no walking away. */
+const FIN_GOOD = ["It holds. You feel the room tilt your way.", "Somebody who was against you looks away first.",
+  "It lands exactly where you meant it to.", "For a moment nobody breathes. Then they nod."];
+const FIN_BAD = ["It slips. You can see it on their faces.", "Not like that. Not this time.",
+  "Somebody saw it coming. Somebody always does.", "It goes wrong in a small way, and small ways add up."];
+function finFor(s, name) { return s.fin && s.fin.p === name ? s.fin : { p: name, round: 0, wins: 0, used: [] }; }
 function finale(title, pic, body, ways, win, failFn) {
   return {
     img: pic, tags: ["finale"],
-    render: (s) => `<h2>${title}</h2>${body(s)}
-      ${choices(ways.map(([k, label, dc]) => link(`${label} <small>(${SKILLS[k].name} ${P100(skill(s, k))}, ${odds(s, k, dc)}% chance)</small>`, "FinaleResult", s => {
-        s.out = [];
-        const r = check(s, k, dc);
-        say(s, r.line);
-        if (r.ok) s.ending = typeof win === "function" ? win(s) : win;
-        else failFn(s);
-      })))}
-      ${choices([link("Not yet", "Street", null, { cls: "quiet" })])}`,
+    render: (s, P) => {
+      const f = finFor(s, P.name);
+      const tally = f.round
+        ? `<p class="tally">${"●".repeat(f.wins)}${"○".repeat(f.round - f.wins)} <small>${f.wins} of ${f.round} gone your way. You need two of three.</small></p>
+           <p class="meta">${f.round === 1 ? "It's started. There's no walking away from it now." : "One last move. Everything rides on it."}</p>`
+        : `<p class="meta">Three moves, each a different way in. Two of the three have to go your way.</p>`;
+      const opts = ways.map(([k, label, dc], i) => f.used.includes(i) ? null
+        : link(`${label} <small>(${SKILLS[k].name} ${P100(skill(s, k))}, ${odds(s, k, dc)}% chance)</small>`, "FinaleResult", s => {
+          s.out = [];
+          const fin = s.fin = finFor(s, P.name);
+          const r = check(s, k, dc);
+          say(s, r.line);
+          fin.round++; fin.used = fin.used.concat([i]);
+          if (r.ok) { fin.wins++; say(s, `<p>${pick(FIN_GOOD)}</p>`); }
+          else { heat(s, 4); say(s, `<p>${pick(FIN_BAD)}</p>`); }
+          if (fin.wins >= 2) { s.fin = null; s.ending = typeof win === "function" ? win(s) : win; }
+          else if (fin.round - fin.wins >= 2) { s.fin = null; failFn(s); }
+        }));
+      return `<h2>${title}</h2>${f.round ? "" : body(s)}${tally}${choices(opts)}
+        ${f.round ? "" : choices([link("Not yet", "Street", null, { cls: "quiet" })])}`;
+    },
   };
 }
 
 Story.add("FinaleResult", {
-  render: (s) => `${s.out.join("")}${choices([link("Carry on", "Street")])}`,
+  img: s => s.fin ? (Story.passages[s.fin.p] || {}).img : null,
+  render: (s) => `${s.out.join("")}${s.fin && !s.ending ? choices([link("Make the next move", s.fin.p, null, { cls: "big" })]) : choices([link("Carry on", "Street")])}`,
 });
 
 Story.add("Finale_corp", finale("The spring meeting", "office",

@@ -357,7 +357,7 @@ function goals(s) {
     choir: s.fac.choir.rank >= 4 && repN(s) >= 40 && s.flags.haveReport && (s.flags.pumpsFree || s.flags.whistle),
     assembly: s.fac.assembly.rank >= 4 && s.cash >= 150000 && repN(s) >= 60,
     root: skill(s, "tech") >= 12 && s.flags.ghost && s.holdings.some(h => h.type === "den"),
-    owner: netWorth(s) >= 2500000,
+    owner: netWorth(s) >= 1500000,
     police: s.fac.police.rank >= 4 && (s.flags.harrowFile || s.cash >= 100000),
     agent: s.career === "agent" && s.fac.corp.rank >= 3 && s.ops >= 12,
     kingpin: s.sold >= 1200 && s.holdings.filter(h => h.front).length >= 3 && !!s.flags.cooked && (s.fac.tally.rank >= 2 || s.crew.filter(c => c.skill === "muscle").length >= 3),
@@ -662,7 +662,7 @@ function ledgerDialog() {
       <li class="${g.choir ? "ready" : ""}">Choir conductor with a street name of 40, the flood report, and the pumps or the whistleblower: drown OkLin.</li>
       <li class="${g.assembly ? "ready" : ""}">Assembly speaker with £150k and a street name of 60: run the city.</li>
       <li class="${g.root ? "ready" : ""}">Tech 120 (with chrome or gear), a data den, and a voice in the wires: take root.</li>
-      <li class="${g.owner ? "ready" : ""}">Worth £2.5 million: buy the skyline.</li>
+      <li class="${g.owner ? "ready" : ""}">Worth £1.5 million: buy the skyline.</li>
       <li class="${g.police ? "ready" : ""}">Untouchable in the Civic Police, with Harrow's ledger or £100k for the captains: take the badge. (Kind enough, and you could clean it up instead.)</li>
       <li class="${g.agent ? "ready" : ""}">OkLin field agent, vice president or better, twelve operations done: run Special Projects.</li>
       <li class="${g.kingpin ? "ready" : ""}">1,200 units sold, three fronts, your own cook, and muscle behind you: own the drug trade.</li>
@@ -698,12 +698,17 @@ function useItem(id) {
   if (!have(s, id)) return;
   if (ITEMS[id].kind === "drug") return useDrug(id);
   if (ITEMS[id].teach) return readManual(id);
+  if (id === "burner" && s.burnDay === s.day) {
+    bagDialog();
+    document.getElementById("dlg-body").insertAdjacentHTML("afterbegin", `<p class="hand">You already burned a phone today. A second one in the same day is the kind of pattern they look for.</p>`);
+    return;
+  }
   take(s, id, 1);
   let msg = "";
   if (id === "pills") { heal(s, 12); msg = "Two painkillers, a strip of plasters and a lie-down. +12 health."; }
   if (id === "book") { cheer(s, 12); msg = pick(["A detective, a dead councillor, a twist you saw coming and enjoyed anyway.", "A romance on a riverboat. You read it in one go and don't tell anyone.", "A history of Varn before the flood. There were beaches."]) + " (+12 mood)"; }
   if (id === "medkit") { heal(s, 25); msg = "You staple yourself back together. +25 health."; }
-  if (id === "burner") { addCase(s, -6); heat(s, -3); msg = "You make three calls, then drop it off the tram bridge. Your file gets a little thinner."; }
+  if (id === "burner") { s.burnDay = s.day; addCase(s, -6); heat(s, -3); msg = "You make three calls, then drop it off the tram bridge. Your file gets a little thinner."; }
   drawSidebar(); Save.auto();
   bagDialog();
   document.getElementById("dlg-body").insertAdjacentHTML("afterbegin", `<p class="hand">${msg}</p>`);

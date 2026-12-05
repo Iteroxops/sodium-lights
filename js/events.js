@@ -4,7 +4,9 @@
  */
 "use strict";
 
-Object.assign(INITIAL, { enc: null });
+Object.assign(INITIAL, { enc: null, nb: {} });
+/* Neighbours remember: nb[id] = { was: what you did, day: when } */
+const nbSet = (s, id, was) => { s.nb = s.nb || {}; s.nb[id] = Object.assign(s.nb[id] || {}, { was, day: s.day, step: 1 }); };
 const homeIn = (s, ...ks) => ks.includes(s.home);
 const homeArea = (s, ...ks) => ks.includes(homeRegion(s));
 const season = s => seasonOf(s.day).name;
@@ -139,16 +141,16 @@ Story.add("Ev_thirst", {
   img: "market", tags: ["night"],
   render: (s) => evPage("No water", `<p>The heat breaks the pumps. By ten o'clock there's no water in the whole block, and a man with a van is
     selling bottles off the back at five times the price. The queue goes round the corner. Old Mrs Petrakis from downstairs is at the back of it, with a walking frame.</p>`, [
-    s.cash >= 15 ? evDo("Buy at his price", s => { s.cash -= 15; give(s, "water", 3); say(s, `<p>Three bottles, ${gbp(15)}. He takes the money without looking at you. He's already counting the next one.</p>`); }) : null,
+    s.cash >= 15 ? evDo("Buy at his price", s => { s.cash -= 15; give(s, "water", 3); nbSet(s, "petrakis", "met"); say(s, `<p>Three bottles, ${gbp(15)}. He takes the money without looking at you. He's already counting the next one.</p>`); }) : null,
     have(s, "water") ? evDo("Give your water to the people in the queue", s => {
-      const n = Math.min(3, s.inv.water || 0); take(s, "water", n); conscience(s, 3); rep(s, 1); standing(s, "choir", 1);
+      const n = Math.min(3, s.inv.water || 0); take(s, "water", n); conscience(s, 3); rep(s, 1); standing(s, "choir", 1); nbSet(s, "petrakis", "kind");
       say(s, `<p>You give Mrs Petrakis a bottle and the rest go down the queue. The man with the van glares at you. Somebody starts a song.</p>`);
     }) : null,
     have(s, "water") ? evDo("Sell your own water to the queue", s => {
-      const n = Math.min(3, s.inv.water || 0); take(s, "water", n); money(s, n * 6); conscience(s, -2);
+      const n = Math.min(3, s.inv.water || 0); take(s, "water", n); money(s, n * 6); conscience(s, -2); nbSet(s, "petrakis", "sold");
       say(s, `<p>${gbp(n * 6)}. Mrs Petrakis pays you in coins she counts out very slowly.</p>`);
     }) : null,
-    evDo("Wait for the pumps", s => { cheer(s, -5); say(s, `<p>They come back on at four in the morning, coughing rust. You drink it anyway.</p>`); }),
+    evDo("Wait for the pumps", s => { cheer(s, -5); nbSet(s, "petrakis", "met"); say(s, `<p>They come back on at four in the morning, coughing rust. You drink it anyway.</p>`); }),
   ]),
 });
 
@@ -373,34 +375,34 @@ Story.add("Ev_bailiffs", {
   render: (s) => {
     const owed = Math.round(150 * TUNING.price);
     return evPage("Bailiffs", `<p>Shouting on the landing. Two Tallymen with a crowbar are taking the door off the Okafors' flat across the hall.
-      Mr Okafor is in his vest, saying he'll have the money Friday. His daughter is watching from behind his legs.</p>`, [
+      Mr Okafor is in his vest, saying he'll have the money Friday. His daughter Ada is watching from behind his legs.</p>`, [
       evDo(`Stand in the doorway <small>(Muscle, need 9)</small>`, s => {
         const r = check(s, "muscle", 9); say(s, r.line);
-        if (r.ok) { standing(s, "tally", -3); standing(s, "choir", 2); conscience(s, 3); rep(s, 1); say(s, `<p>They size you up and decide it isn't worth it tonight. "Friday," one of them says to Mr Okafor, and to you, "We'll remember your door too."</p>`); }
-        else { const h = hurt(s, rnd(12, 22), "tally"); standing(s, "tally", -4); conscience(s, 2); say(s, `<p>The crowbar works on people too. You lose ${h} health. They take the door anyway.</p>`); }
+        if (r.ok) { standing(s, "tally", -3); standing(s, "choir", 2); conscience(s, 3); rep(s, 1); nbSet(s, "okafor", "stood"); say(s, `<p>They size you up and decide it isn't worth it tonight. "Friday," one of them says to Mr Okafor, and to you, "We'll remember your door too."</p>`); }
+        else { const h = hurt(s, rnd(12, 22), "tally"); standing(s, "tally", -4); conscience(s, 2); nbSet(s, "okafor", "tried"); say(s, `<p>The crowbar works on people too. You lose ${h} health. They take the door anyway.</p>`); }
       }),
       s.cash >= owed ? evDo(`Pay what he owes <small>(${gbp(owed)})</small>`, s => {
-        s.cash -= owed; conscience(s, 4); standing(s, "tally", 1);
-        say(s, `<p>The Tallymen count it twice and leave. Mr Okafor tries to give you his watch. You don't take it. His daughter waves at you every morning after that.</p>`);
+        s.cash -= owed; conscience(s, 4); standing(s, "tally", 1); nbSet(s, "okafor", "paid");
+        say(s, `<p>The Tallymen count it twice and leave. Mr Okafor tries to give you his watch. You don't take it. Ada waves at you every morning after that.</p>`);
       }) : null,
-      evDo("Close your door", s => { conscience(s, -2); say(s, `<p>It takes them twenty minutes. You hear every one.</p>`); }),
+      evDo("Close your door", s => { conscience(s, -2); nbSet(s, "okafor", "shut"); say(s, `<p>It takes them twenty minutes. You hear every one.</p>`); }),
     ]);
   },
 });
 
 Story.add("Ev_splice", {
   img: "servers", tags: ["night"],
-  render: (s) => evPage("Borrowing power", `<p>The woman next door knocks with a cable in one hand and a plate of dumplings in the other.
-    Her power's been cut. Her son has an exam tomorrow and needs light to revise. She'd like to splice into your socket. Just for a while.</p>`, [
+  render: (s) => evPage("Borrowing power", `<p>Mrs Hua from next door knocks with a cable in one hand and a plate of dumplings in the other.
+    Her power's been cut. Her son Danny has an exam tomorrow and needs light to revise. She'd like to splice into your socket. Just for a while.</p>`, [
     evDo("Let her", s => {
-      s.flags.spliced = "free"; conscience(s, 3); cheer(s, 5);
-      say(s, `<p>You eat the dumplings. Her son passes. From then on your bills are a bit higher and there are dumplings on your step every Sunday.</p>`);
+      s.flags.spliced = "free"; conscience(s, 3); cheer(s, 5); nbSet(s, "hua", "free");
+      say(s, `<p>You eat the dumplings. Danny passes. From then on your bills are a bit higher and there are dumplings on your step every Sunday.</p>`);
     }),
     evDo("Let her, for a fee", s => {
-      s.flags.spliced = "paid"; money(s, 30);
+      s.flags.spliced = "paid"; money(s, 30); nbSet(s, "hua", "paid");
       say(s, `<p>${gbp(30)} a week, she says, and shakes on it. The dumplings stop.</p>`);
     }),
-    evDo("Say no", s => { s.flags.spliced = "no"; conscience(s, -1); say(s, `<p>She takes the dumplings back. That's fair.</p>`); }),
+    evDo("Say no", s => { s.flags.spliced = "no"; conscience(s, -1); nbSet(s, "hua", "no"); say(s, `<p>She takes the dumplings back. That's fair.</p>`); }),
   ]),
 });
 
@@ -453,7 +455,7 @@ EVENTS.push(
   { p: "Ev_lostKid" },
   { p: "Ev_stray", cond: s => !(s.pets || []).length && !homeIn(s, "rough") },
   { p: "Ev_leak", cond: s => season(s) === "Monsoon" && homeIn(s, "bunk", "capsule", "flat") },
-  { p: "Ev_thirst", cond: s => s.weather === "heat" || season(s) === "Heat season" },
+  { p: "Ev_thirst", cond: s => (s.weather === "heat" || season(s) === "Heat season") && !(s.nb && s.nb.petrakis) },
   { p: "Ev_fogBoat", cond: s => s.weather === "fog" || season(s) === "Fog season" },
   { p: "Ev_oldName", cond: s => s.origin === "amnesiac" && s.past && !s.pastKnown && s.memories < 2 && s.day >= 3 },
   { p: "Ev_scamCall", cond: s => s.cash >= 600 },
@@ -466,7 +468,7 @@ EVENTS.push(
   { p: "Ev_crewStory", cond: s => s.crew.length > 0 },
   { p: "Ev_lotto" },
   { p: "Ev_insomnia", cond: s => s.fun < 40 },
-  { p: "Ev_bailiffs", cond: s => homeIn(s, "bunk", "capsule", "flat") },
+  { p: "Ev_bailiffs", cond: s => homeIn(s, "bunk", "capsule", "flat") && !(s.nb && s.nb.okafor) },
   { p: "Ev_splice", cond: s => homeIn(s, "bunk", "capsule", "flat") && !s.flags.spliced },
   { p: "Ev_roofCinema", cond: s => !homeIn(s, "rough") && ["clear", "festival", "heat"].includes(s.weather) },
   { p: "Ev_rainRough", cond: s => homeIn(s, "rough") && ["rain", "storm"].includes(s.weather) },

@@ -287,3 +287,30 @@ a.tile.own { border-color: var(--teal); }
 .tile small.new { display: inline; margin-left: .3rem; color: var(--gold); }
 ul.choices.row { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; border-top: 1px dashed #4a3b2b; padding-top: .8rem; }
 ul.choices.row li { margin: 0; }
+
+/* ---------- save codes, notebook, map ---------- */
+.code-box { width: 100%; font: 11px/1.3 var(--mono); background: #f4ecdc; color: var(--ink); border: 1px solid #9c8a6e; padding: .4rem; word-break: break-all; }
+.file-btn span { display: inline-block; padding: .15rem .6rem; border: 1px solid #9c8a6e; cursor: pointer; font: 13px var(--mono); }
+.file-btn span:hover { color: var(--red); border-color: var(--red); }
+.sheet .neg { color: #9b2c23; }
+ul.notes li { margin: .25rem 0; }
+details.way { border-top: 1px dotted #b5a385; padding: .35rem 0; }
+details.way summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 0 .6rem; align-items: center; }
+details.way summary::-webkit-details-marker { display: none; }
+details.way summary .bar { grid-column: 1 / -1; margin-top: .2rem; background: #d9cbb0; }
+details.way .pct { font: 12px var(--mono); color: #6d5d47; }
+details.way .parts li.done { color: #3d6e62; }
+details.way .parts li.done::after { content: " ✓"; }
+svg.map { width: 100%; height: auto; display: block; margin: .4rem 0; }
+svg.map .tramline { stroke: var(--sodium); stroke-width: 3; opacity: .7; }
+svg.map .node rect { fill: #f4ecdc; stroke: #6d5d47; stroke-width: 1.5; }
+svg.map .node.here rect { fill: var(--sodium); stroke: var(--ink); stroke-width: 2.5; }
+svg.map .node.home rect { stroke: var(--teal); stroke-width: 3; }
+svg.map .node.locked rect { fill: #d9cbb0; stroke-dasharray: 4 3; }
+svg.map text { text-anchor: middle; fill: var(--ink); }
+svg.map .nm { font: 700 14px var(--serif); }
+svg.map .sb { font: 10px var(--mono); fill: #5e4c37; }
+svg.map .locked text { fill: #8a7a62; }
+ul.map-list li { margin: .35rem 0; }
+.tally { font: 18px var(--mono); color: var(--gold); letter-spacing: .2em; margin: .6rem 0 0; }
+.tally small { font-size: 12px; letter-spacing: 0; color: var(--dim); margin-left: .6rem; }

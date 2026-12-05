@@ -7,7 +7,7 @@ Exit code 1 if anything trips. See STYLE.md for the why.
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FILES = ["js/data.js", "js/passages.js", "js/game.js", "js/events.js", "js/layout.js", "index.html"]
+FILES = ["js/data.js", "js/passages.js", "js/game.js", "js/events.js", "js/layout.js", "js/extras.js", "js/story.js", "index.html"]
 
 BANNED = {
     "—": "em dash: use a full stop, comma or colon",
