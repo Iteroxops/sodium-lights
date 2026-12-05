@@ -17,6 +17,9 @@ pounds and nowhere to sleep. Then you climb any way you like.
 
 - **A street you can read**: each district shows its places and people as tiles. Click a
   building or a person to see everything you can do there, and come back to them after.
+- **More nights and more city**: two dozen extra night events (a fire next door, a stray dog, the
+  three o'clock tram, bailiffs across the hall), short scenes on the tram, things you overhear in
+  every district, and mornings that change with your home and the season.
 - **Earn** with street work, scams, hacking or pit fights.
 - **Own** noodle carts, pawn counters, clinics, clubs, data dens, tenement blocks, a tower floor.
   Run them clean or dirty.
@@ -127,6 +130,7 @@ js/world.js         perks, the phone, districts, weather, the Courier, the rival
 js/family.js        friends' stories, pets, children and legacy, vehicles, business identity
 js/start.js         the amnesia start, sleeping rough, landlords, licences, the pit card
 js/layout.js        the street as tiles: places, people, and their own pages
+js/events.js        more night events, tram scenes, overheard lines, new photos for places and weather
 js/tuning.js        difficulty sliders, the stat editor, 0-100 labels, old-save migration
 img/                photographs + credits.json
 tools/              fetch_images.py (rebuilds img/ and CREDITS.md), lint_voice.py

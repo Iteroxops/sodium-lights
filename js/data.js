@@ -388,6 +388,22 @@ Object.assign(Pics.list, {
   crowd:   { file: "crowd.jpg", lift: 1.8,   caption: "Where the Choir meets. Bring your own candle." },
   office:  { file: "office.jpg", lift: 1.9,  caption: "The view from OkLin's forty-first floor. Nice carpet, too." },
   walled:  { file: "walled.jpg",  caption: "The old city. Nobody planned it. It grew." },
+  rain:    { file: "rain.jpg", lift: 1.2,    caption: "Rain on Pump Road. The gutters remember the sea." },
+  umbrellas: { file: "umbrellas.jpg", lift: 1.2, caption: "One umbrella, one person, one whole wet city." },
+  tram:    { file: "tram.jpg",    caption: "The lower deck at midnight. Wooden seats, strip lights, nobody's eyes." },
+  rooftop: { file: "rooftop.jpg", caption: "The roofs are where people go to breathe." },
+  temple:  { file: "temple.jpg",  caption: "The coils burn for a month. Somebody's wish in every one." },
+  stairs:  { file: "stairs.jpg", lift: 1.3,  caption: "The stairwell. Everyone's business goes up and down it." },
+  noodles: { file: "noodles.jpg", caption: "Eggs, oil, a flame you can feel from the pavement." },
+  underpass: { file: "underpass.jpg", lift: 1.3, caption: "Under the flyover, where the lamps buzz and nobody stops." },
+  police:  { file: "police.jpg", lift: 1.3,  caption: "The vans wait with their engines running. They always have somewhere to be." },
+  candles: { file: "candles.jpg", lift: 1.6, caption: "Small lights, held up against a big dark." },
+  lanterns: { file: "lanterns.jpg", caption: "Lantern Night. Paper and light, and the curfew off for once." },
+  flyover: { file: "flyover.jpg", caption: "Under the flyover. Everything that fell off a lorry ends up here." },
+  bath:    { file: "bath.jpg",    caption: "Hot water and a painted mountain. Nobody talks business in here." },
+  fire:    { file: "fire.jpg", lift: 1.2,    caption: "The engine got here. Eventually." },
+  cafe:    { file: "cafe.jpg",    caption: "Plastic stools, beer in teacups, the street for a dining room." },
+  fog:     { file: "fog.jpg", lift: 1.5,     caption: "Fog season. The harbour's out there somewhere." },
 });
 
 /* ---------- Who's Who ----------

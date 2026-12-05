@@ -217,7 +217,7 @@ const Pics = {
     const tilt = ((key.length * 37) % 7 - 3) * 0.35; // fixed per photo, not random per visit
     const dir = this.sets[this.folder()].dir;
     return `<figure class="pic" style="--tilt:${tilt}deg;--lift:${p.lift || 1}">
-      <div class="frame"><img src="${dir}/${p.file}" alt="${esc(p.alt || p.caption)}" loading="lazy"></div>
+      <div class="frame"><img src="${dir}/${p.file}" alt="${esc(p.alt || p.caption)}" loading="lazy"${dir !== "img" ? ` onerror="this.onerror=null;this.src='img/${p.file}'"` : ""}></div>
       <figcaption>${p.caption}</figcaption></figure>`;
   },
 };

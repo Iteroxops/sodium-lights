@@ -31,14 +31,36 @@ PHOTOS = {
     "housing": "File:The Yick Cheong Building, Hong Kong 16 August 2016.jpg",
     "crowd":   "File:Hong Kong Alley at Night China (26201437284).jpg",
     "docks":   "File:Kwai Tsing Container Terminals at night.JPG",
+    "rain": "File:Nathan Road during a typhoon (6302506420).jpg",
+    "umbrellas": "File:Alone in Tokyo III (47956673191).jpg",
+    "tram": "File:HK Hong Kong Tramways lower deck night February 2021 SSG 02.jpg",
+    "rooftop": "File:Hong Kong rooftop vc.jpg",
+    "temple": "File:Burning incense coils in the Man Mo temple (Hong Kong).jpg",
+    "stairs": "File:Kai Tak Mansion stairwell.JPG",
+    "noodles": "File:DZ6 2872 Night market cooks prepare stir-fried dishes and fresh eggs at a bustling street food stall in Klet Kaeo Sattahip.jpg",
+    "underpass": "File:Euston Road Underpass at night 2008-02-03.jpg",
+    "police": "File:HK KT 觀塘 Kwun Tong 裕民坊 Yue Man Square Hong Kong Police Force fleet standby night July 2020 SS2.jpg",
+    "candles": "File:Candles at vigil (8655987095).jpg",
+    "lanterns": "File:HK CWB 銅鑼灣 維多利亞公園 Victoria Park 紅燈籠 red lanterns night visitors Sept-2013.JPG",
+    "flyover": "File:HK WC 灣仔 Wan Chai 堅拿道西 Canal Road West flyover night February 2022 Px3 02.jpg",
+    "bath": "File:Japanese communal bathhouse SENTO Sentō 銭湯の浴室.jpg",
+    "fire": "File:HK Cheung Sha Wan Night Cheung Wah Street Un Chau Street name sign n traffic accident fire engine car Nov-2013.JPG",
+    "cafe": "File:HK Wan Chai 寶靈頓道 Bowrington Road night open area restaurant.JPG",
+    "fog": "File:Torquay harbour in fog - geograph.org.uk - 3367173.jpg",
 }
 
 
-def api(titles):
+def api(titles, tries=6):
     p = {"action": "query", "format": "json", "titles": "|".join(titles),
          "prop": "imageinfo", "iiprop": "url|extmetadata", "iiurlwidth": "960"}
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(p)
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60))
+    for i in range(tries):
+        try:
+            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60))
+        except Exception as e:  # rate limits happen, back off
+            print("  api retry", i + 1, e)
+            time.sleep(15 * (i + 1))
+    raise SystemExit("Commons API unreachable")
 
 
 def clean(s):

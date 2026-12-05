@@ -754,7 +754,10 @@ function settingsDialog() {
 
 function creditsDialog() {
   const cur = Pics.sets[Pics.folder()];
-  fetch(cur.dir + "/credits.json").then(r => r.json()).then(list => {
+  const base = cur.dir === "img" ? Promise.resolve([]) : fetch("img/credits.json").then(r => r.json()).catch(() => []);
+  Promise.all([fetch(cur.dir + "/credits.json").then(r => r.json()), base]).then(([own, fallback]) => {
+    // photos this folder doesn't have come from img/, so credit those too
+    const list = own.concat(fallback.filter(c => !own.some(o => o.key === c.key)));
     const rows = list.map(c => `<li><b>${esc(c.key)}</b>: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a>, by ${esc(c.artist)} (${esc(c.license)})</li>`).join("");
     Dialog.open("Who made this", creditsText() + `<h4>Photographs (${esc(cur.label)})</h4><ul class="credits">${rows}</ul>`);
   }).catch(() => Dialog.open("Who made this", creditsText() + "<p>See CREDITS.md for the photographers.</p>"));
