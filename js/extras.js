@@ -228,36 +228,6 @@ ledgerDialog = function () {
 };
 
 /* ============================================================
- * A map of Varn
- * ============================================================ */
-const MAP_POS = {
-  glassline: [300, 50], uptown: [130, 140], oldcity: [470, 140],
-  lantern: [130, 240], kettle: [300, 240], docks: [130, 340], sump: [300, 340],
-};
-const MAP_LINES = [["glassline", "uptown"], ["glassline", "oldcity"], ["uptown", "lantern"], ["uptown", "kettle"], ["oldcity", "kettle"],
-  ["lantern", "kettle"], ["kettle", "sump"], ["docks", "sump"], ["lantern", "docks"]];
-function mapDialog() {
-  const s = State.v;
-  if (!s.origin) return Dialog.open("Varn", "<p>You don't know the city yet.</p>");
-  const lines = MAP_LINES.map(([a, b]) => `<line x1="${MAP_POS[a][0]}" y1="${MAP_POS[a][1]}" x2="${MAP_POS[b][0]}" y2="${MAP_POS[b][1]}" class="tramline"/>`).join("");
-  const nodes = Object.keys(MAP_POS).map(k => {
-    const [x, y] = MAP_POS[k], R = REGIONS[k], why = R.access(s);
-    const cls = ["node", k === s.loc ? "here" : "", k === homeRegion(s) ? "home" : "", why ? "locked" : ""].join(" ");
-    const sub = k === s.loc ? "you are here" : why ? "locked" : drep(s, k) >= 20 ? drepLabel(s, k).toLowerCase() : s.visited[k] ? "" : "not visited";
-    return `<g class="${cls}"><rect x="${x - 72}" y="${y - 24}" width="144" height="48" rx="2"/>
-      <text x="${x}" y="${y - 3}" class="nm">${R.name}</text><text x="${x}" y="${y + 13}" class="sb">${sub}${k === homeRegion(s) ? " · home" : ""}</text></g>`;
-  }).join("");
-  const rows = Object.keys(MAP_POS).map(k => {
-    const R = REGIONS[k], why = R.access(s);
-    const people = Object.keys(FOLKS).filter(id => FOLKS[id].where === k).map(id => FOLKS[id].name);
-    return `<li><b>${R.name}</b>${why ? ` <span class="neg">Locked: ${why}.</span>` : ` <small>Fare ${R.fare ? gbp(R.fare) : "free"}. Pay ×${R.pay}, police ×${R.police}.</small>`}<br>
-      <small>${R.places.map(p => placeName(p).name).join(", ")}${people.length ? `. People: ${people.join(", ")}` : ""}.</small></li>`;
-  }).join("");
-  Dialog.open("Varn", `<svg class="map" viewBox="40 15 520 360" role="img" aria-label="Map of Varn's districts">${lines}${nodes}</svg>
-    <p class="meta">Tram lines in orange. Higher up the map pays better and watches you closer.</p><ul class="map-list">${rows}</ul>`);
-}
-
-/* ============================================================
  * Rain you can hear (off unless you turn it on)
  * Made from filtered noise, so there's no sound file to load.
  * ============================================================ */

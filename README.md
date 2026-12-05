@@ -23,7 +23,9 @@ pounds and nowhere to sleep. Then you climb any way you like.
 - **Neighbours who come back**: help Mrs Petrakis, stand up to the bailiffs with Ada Okafor, or
   fix Danny Hua's arm, and they turn up again over the weeks. Two of them can join your crew.
 - **A notebook**: what's urgent, what errands are open, who to see, and how close you are to
-  each ending, with a hint for the next step. Plus a map of Varn with the tram lines.
+  each ending, with a hint for the next step.
+- **A tram map**: Varn Tramways, three lines and seven stops. Click a stop to see its fare, places,
+  people, work and what you're known as there, then ride straight from the map.
 - **Finales in three moves**: each ending is a short run of moves. Win two of three.
 - **Rain on the windows**: an optional rain sound (Settings), louder in a storm.
 - **Earn** with street work, scams, hacking or pit fights.
@@ -139,7 +141,8 @@ js/family.js        friends' stories, pets, children and legacy, vehicles, busin
 js/start.js         the amnesia start, sleeping rough, landlords, licences, the pit card
 js/layout.js        the street as tiles: places, people, and their own pages
 js/events.js        more night events, tram scenes, overheard lines, new photos for places and weather
-js/extras.js        save codes, the notebook, the map, the rain sound, the Drowned Lamp split
+js/extras.js        save codes, the notebook, the rain sound, the Drowned Lamp split
+js/map.js           the tram map: stops, lines, stop details, riding from the map
 js/story.js         recurring neighbours and event pacing
 js/tuning.js        difficulty sliders, the stat editor, 0-100 labels, old-save migration
 img/                photographs + credits.json
